@@ -15,6 +15,8 @@ import { clinic, treatments } from '@/data/clinic';
 import lobbySign from '../../public/images/lobby-sign.jpg';
 import { summarizeHours, type SiteContent } from '@/lib/site-content';
 import { getSiteContent } from '@/lib/site-content-server';
+import { getShowPhotos, type ShowPhoto } from '@/lib/photos';
+import PhotoImage from '@/components/common/PhotoImage';
 
 /**
  * 메인: 누구인가 → 내 고민은 → 어떻게 진료하나 → 무엇을 하나 → 어떤 곳인가 → 언제·어디로 → 전화
@@ -22,7 +24,7 @@ import { getSiteContent } from '@/lib/site-content-server';
  */
 export default async function HomePage() {
   // 원장님이 /admin '문구 수정'에서 고친 문구 (없으면 코드 기본값)
-  const content = await getSiteContent();
+  const [content, { photos }] = await Promise.all([getSiteContent(), getShowPhotos()]);
   return (
     <>
       <Hero content={content} />
@@ -30,7 +32,7 @@ export default async function HomePage() {
       <Concerns />
       <Principles content={content} />
       <Treatments content={content} />
-      <Spaces />
+      <Spaces photos={photos} />
       <Visit content={content} />
       <ClosingCta />
     </>
@@ -55,9 +57,6 @@ function Hero({ content }: { content: SiteContent }) {
             sizes="(min-width: 1024px) 60vw, 100vw"
             className="object-cover object-[50%_62%] md:max-lg:object-[50%_80%] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_10%,black_48%)]"
           />
-          <span className="glass absolute top-4 right-4 rounded-full border border-white/70 px-3.5 py-1.5 text-caption font-semibold text-ink md:top-6 md:right-6">
-            우경메디플라자 6층 로비
-          </span>
         </div>
 
         <Container className="relative lg:flex lg:min-h-[min(78vh,640px)] lg:items-center">
@@ -193,7 +192,7 @@ function Concerns() {
           label="고민별로 찾기"
           id="concern-title"
           title="어떤 점이 불편하세요?"
-          description="진료실에서 가장 많이 듣는 고민 네 가지입니다. 고르시면 먼저 무엇을 확인하는지 보여 드립니다."
+          description="진료실에서 가장 많이 듣는 고민 네 가지입니다. 진료 시 먼저 무엇을 확인하는지 보여 드립니다."
         />
         <div className="mt-12">
           <ConcernTabs />
@@ -307,7 +306,10 @@ const COLLAGE = [
   'aspect-square md:aspect-auto md:col-span-3 md:col-start-5 md:row-span-2 md:row-start-5',
 ];
 
-function Spaces() {
+/** 사진이 5장 이상이면 콜라주, 적으면 단순한 격자 */
+function Spaces({ photos }: { photos: ShowPhoto[] }) {
+  const collage = photos.length >= 5;
+  const shown = photos.slice(0, 5);
   return (
     <section aria-labelledby="spaces-title" className="section-y border-y border-line bg-surface">
       <Container>
@@ -324,20 +326,31 @@ function Spaces() {
             <Icon name="arrow-right" size={18} />
           </Button>
         </div>
-        <ul className="mt-12 grid grid-cols-2 gap-3 md:grid-cols-12 md:grid-rows-[repeat(6,4.25rem)] md:gap-4 lg:grid-rows-[repeat(6,5.75rem)]">
-          {clinic.spaces.slice(0, 5).map((s, i) => (
-            <li key={s.src} className={`relative overflow-hidden rounded-2xl bg-brand-soft ${COLLAGE[i]}`}>
+        <ul
+          className={
+            collage
+              ? 'mt-12 grid grid-cols-2 gap-3 md:grid-cols-12 md:grid-rows-[repeat(6,4.25rem)] md:gap-4 lg:grid-rows-[repeat(6,5.75rem)]'
+              : 'mt-12 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4'
+          }
+        >
+          {shown.map((s, i) => (
+            <li
+              key={s.key}
+              className={`relative overflow-hidden rounded-2xl bg-brand-soft ${
+                collage ? COLLAGE[i] : `aspect-[4/3] ${i === 0 && shown.length % 2 === 1 ? 'max-md:col-span-2' : ''}`
+              }`}
+            >
               <figure className="h-full">
-                <Image
-                  src={s.src}
-                  alt={s.alt}
-                  fill
-                  sizes={i === 0 ? '(min-width: 768px) 60vw, 100vw' : '(min-width: 768px) 40vw, 50vw'}
-                  className="object-cover saturate-[0.88] transition-transform duration-500 hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100"
+                <PhotoImage
+                  photo={s}
+                  sizes={collage && i === 0 ? '(min-width: 768px) 60vw, 100vw' : '(min-width: 768px) 40vw, 50vw'}
+                  className="saturate-[0.88] transition-transform duration-500 hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100"
                 />
-                <figcaption className="glass absolute bottom-3 left-3 rounded-full border border-white/70 px-3 py-1 text-[0.8125rem] font-semibold text-ink">
-                  {s.caption}
-                </figcaption>
+                {s.caption && (
+                  <figcaption className="glass absolute bottom-3 left-3 rounded-full border border-white/70 px-3 py-1 text-[0.8125rem] font-semibold text-ink">
+                    {s.caption}
+                  </figcaption>
+                )}
               </figure>
             </li>
           ))}

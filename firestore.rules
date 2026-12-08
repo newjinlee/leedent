@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// 이종석치과 관리자(휴진 관리 · 문구 수정) 보안 규칙
+// 이종석치과 관리자(휴진 관리 · 문구 수정 · 사진) 보안 규칙
 // Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭에 이 내용을 그대로 붙여 넣고 '게시'를 눌러요.
 // 관리자(저장·삭제 가능) 이메일: 원장님 계정. 바꾸려면 아래 목록을 고치고 콘솔에서 다시 게시해요.
 service cloud.firestore {
@@ -43,6 +43,26 @@ service cloud.firestore {
         && request.resource.data.json is string
         && request.resource.data.json.size() > 2
         && request.resource.data.json.size() <= 200000;
+      allow delete: if isAdmin();
+    }
+
+    // 둘러보기 사진: 문서 하나에 큰 사진(full)·작은 사진(thumb) 바이트를 함께 저장 (문서 한도 1MB)
+    // 장수 제한(10장)은 관리자 화면에서 지켜요
+    function validPhoto() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['full', 'thumb', 'type', 'w', 'h', 'caption', 'order', 'createdAt', 'updatedAt', 'updatedBy'])
+        && d.full is bytes && d.full.size() <= 800000
+        && d.thumb is bytes && d.thumb.size() <= 200000
+        && d.type in ['image/webp', 'image/jpeg']
+        && d.w is int && d.w > 0 && d.w <= 2000
+        && d.h is int && d.h > 0 && d.h <= 2000
+        && d.caption is string && d.caption.size() <= 30
+        && d.order is number;
+    }
+
+    match /photos/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validPhoto();
       allow delete: if isAdmin();
     }
 

@@ -9,6 +9,7 @@ import { daysInclusive, formatRange, isYmd, kstDate } from '@/lib/dates';
 import { firebase, firebaseConfigured } from '@/lib/firebase-client';
 import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
 import ContentEditor from './ContentEditor';
+import PhotoManager from './PhotoManager';
 import PopupFields, { defaultPopup, popupFields, popupValid, type PopupValue } from './PopupFields';
 
 const input = inputCls;
@@ -71,7 +72,7 @@ function Login() {
       <h1 id="login-title" className="mt-2 text-h2">
         병원 관리
       </h1>
-      <p className="mt-2 text-body text-ink-muted">로그인하면 휴진을 등록하고 홈페이지 문구를 고칠 수 있습니다.</p>
+      <p className="mt-2 text-body text-ink-muted">로그인하면 휴진 등록, 홈페이지 문구 수정, 사진 올리기를 할 수 있습니다.</p>
       <label className="mt-8 block text-[1rem] font-semibold">
         이메일
         <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
@@ -102,6 +103,7 @@ function Login() {
 const TABS = [
   { id: 'closures', label: '휴진 관리' },
   { id: 'content', label: '문구 수정' },
+  { id: 'photos', label: '사진' },
 ] as const;
 
 function Dashboard({ user }: { user: User }) {
@@ -121,7 +123,7 @@ function Dashboard({ user }: { user: User }) {
       <p className="mt-2 text-caption text-ink-muted">{user.email} 로 로그인했습니다.</p>
 
       {/* 큰 두 칸 탭. 화면이 서로 독립적이라 버튼(aria-pressed)으로 단순하게 */}
-      <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl border border-line bg-surface p-1.5">
+      <div className="mt-6 grid grid-cols-3 gap-2 rounded-2xl border border-line bg-surface p-1.5">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -135,7 +137,9 @@ function Dashboard({ user }: { user: User }) {
         ))}
       </div>
 
-      {tab === 'closures' ? <ClosuresPanel user={user} /> : <ContentEditor user={user} />}
+      {tab === 'closures' && <ClosuresPanel user={user} />}
+      {tab === 'content' && <ContentEditor user={user} />}
+      {tab === 'photos' && <PhotoManager user={user} />}
     </div>
   );
 }
