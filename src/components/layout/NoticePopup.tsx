@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { notices, type Notice } from '@/data/notices';
-import { type Closure } from '@/lib/closures';
-import { addDays, formatRange } from '@/lib/dates';
+import { popupRange, popupText, type Closure } from '@/lib/closures';
 import { useClosures } from '@/components/common/ClosuresProvider';
 
 const HIDE_KEY = (id: string) => `leedent-notice-hide-${id}`;
@@ -13,15 +12,13 @@ function todayKST() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
 }
 
-/** 임시 휴진 → 팝업 공지: 휴진 시작 14일 전부터 마지막 날까지 띄워요 */
+/** 임시 휴진 → 팝업 공지: 원장님이 정한 팝업 기간 (기본: 휴진 14일 전 ~ 마지막 날) */
 function closureNotices(closures: readonly Closure[]): Notice[] {
-  return closures.map((c) => ({
-    id: `closure-${c.id}`,
-    title: `${c.reason} 휴진 안내`,
-    body: `${formatRange(c.start, c.end)} 휴진합니다.${c.note ? `\n${c.note}` : ''}\n진료에 참고해 주세요.`,
-    startDate: addDays(c.start, -14),
-    endDate: c.end,
-  }));
+  return closures.flatMap((c) => {
+    const range = popupRange(c);
+    if (!range) return [];
+    return [{ id: `closure-${c.id}`, ...popupText(c), startDate: range.start, endDate: range.end }];
+  });
 }
 
 function findActiveNotice(closures: readonly Closure[]): Notice | null {

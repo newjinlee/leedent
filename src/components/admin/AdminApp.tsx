@@ -1,14 +1,15 @@
 'use client';
 
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
-import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, deleteField, doc, getDocs, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { refreshSite } from '@/app/admin/actions';
-import { CLOSURE_REASONS, type Closure } from '@/lib/closures';
+import { CLOSURE_REASONS, popupRange, type Closure } from '@/lib/closures';
 import { daysInclusive, formatRange, isYmd, kstDate } from '@/lib/dates';
 import { firebase, firebaseConfigured } from '@/lib/firebase-client';
 import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
 import ContentEditor from './ContentEditor';
+import PopupFields, { defaultPopup, popupFields, popupValid, type PopupValue } from './PopupFields';
 
 const input = inputCls;
 const primary = primaryCls;
@@ -188,11 +189,26 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
   const [reason, setReason] = useState<string>(CLOSURE_REASONS[0]);
   const [custom, setCustom] = useState('');
   const [note, setNote] = useState('');
+  const [popup, setPopup] = useState<PopupValue>(() => defaultPopup(today, today));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
+  /** 휴진 날짜를 바꾸면, 팝업 기간을 직접 고치지 않았을 때만 기본값(2주 전 ~ 마지막 날)으로 따라가요 */
+  const changeDates = (nextStart: string, nextEnd: string) => {
+    setStart(nextStart);
+    setEnd(nextEnd);
+    if (!popup.touched && isYmd(nextStart) && isYmd(nextEnd)) setPopup({ ...defaultPopup(nextStart, nextEnd), on: popup.on });
+  };
+
   const finalReason = reason === '직접 입력' ? custom.trim() : reason;
-  const valid = isYmd(start) && isYmd(end) && end >= start && finalReason.length > 0 && finalReason.length <= 30 && note.length <= 200;
+  const valid =
+    isYmd(start) &&
+    isYmd(end) &&
+    end >= start &&
+    finalReason.length > 0 &&
+    finalReason.length <= 30 &&
+    note.length <= 200 &&
+    popupValid(popup);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -205,11 +221,13 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
         end,
         reason: finalReason,
         ...(note.trim() ? { note: note.trim() } : {}),
+        ...popupFields(popup),
         createdAt: serverTimestamp(),
         updatedBy: user.email ?? '',
       });
       setStatus({ ok: true, text: `저장했습니다. ${formatRange(start, end)} 휴진이 사이트에 곧 표시됩니다.` });
       setNote('');
+      setPopup(defaultPopup(start, end));
       await onSaved();
     } catch (err) {
       setStatus({ ok: false, text: message(err) });
@@ -231,16 +249,13 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
             type="date"
             required
             value={start}
-            onChange={(e) => {
-              setStart(e.target.value);
-              if (end < e.target.value) setEnd(e.target.value);
-            }}
+            onChange={(e) => changeDates(e.target.value, end < e.target.value ? e.target.value : end)}
             className={input}
           />
         </label>
         <label className="block text-[1rem] font-semibold">
           마지막 날
-          <input type="date" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} className={input} />
+          <input type="date" required min={start} value={end} onChange={(e) => changeDates(start, e.target.value)} className={input} />
         </label>
       </div>
 
@@ -277,6 +292,15 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
         />
       </label>
 
+      <div className="mt-8 border-t border-line pt-6">
+        <PopupFields
+          idPrefix="new"
+          value={popup}
+          onChange={setPopup}
+          closure={{ start, end, reason: finalReason || '임시', note: note.trim() || undefined }}
+        />
+      </div>
+
       {valid && (
         <p className="mt-6 rounded-xl bg-paper px-4 py-3 text-[1rem]">
           <strong className="font-semibold">{formatRange(start, end)}</strong> · {daysInclusive(start, end)}일 · {finalReason}
@@ -298,6 +322,7 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
 function ClosureList({ items, onDeleted }: { items: Closure[] | null; onDeleted: () => Promise<void> }) {
   const today = kstDate();
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -319,31 +344,63 @@ function ClosureList({ items, onDeleted }: { items: Closure[] | null; onDeleted:
     }
   };
 
-  const row = (c: Closure) => (
-    <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4">
-      <span>
-        <strong className="block text-[1.0625rem] font-semibold">{formatRange(c.start, c.end)}</strong>
-        <span className="text-[0.9375rem] text-ink-muted">
-          {c.reason}
-          {c.note ? ` · ${c.note}` : ''}
-        </span>
-      </span>
-      {confirmId === c.id ? (
-        <span className="flex gap-2">
-          <button type="button" onClick={() => remove(c.id)} disabled={busyId === c.id} className={`${secondary} border-ink`}>
-            {busyId === c.id ? '삭제 중…' : '정말 삭제'}
-          </button>
-          <button type="button" onClick={() => setConfirmId(null)} className={secondary}>
-            취소
-          </button>
-        </span>
-      ) : (
-        <button type="button" onClick={() => setConfirmId(c.id)} className={secondary}>
-          삭제
-        </button>
-      )}
-    </li>
-  );
+  const row = (c: Closure) => {
+    const range = popupRange(c);
+    const showing = range && range.start <= today && today <= range.end;
+    return (
+      <li key={c.id} className="border-b border-line py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <strong className="block text-[1.0625rem] font-semibold">{formatRange(c.start, c.end)}</strong>
+            <span className="text-[0.9375rem] text-ink-muted">
+              {c.reason}
+              {c.note ? ` · ${c.note}` : ''}
+            </span>
+            <span className="mt-1 block text-[0.875rem] text-ink-muted">
+              팝업: {range ? formatRange(range.start, range.end) : '띄우지 않음'}
+              {showing && <strong className="ml-1 font-semibold text-ink">· 지금 뜨는 중</strong>}
+            </span>
+          </span>
+          <span className="flex flex-wrap gap-2">
+            {c.end >= today && confirmId !== c.id && (
+              <button
+                type="button"
+                aria-expanded={editId === c.id}
+                onClick={() => setEditId(editId === c.id ? null : c.id)}
+                className={secondary}
+              >
+                팝업 기간
+              </button>
+            )}
+            {confirmId === c.id ? (
+              <>
+                <button type="button" onClick={() => remove(c.id)} disabled={busyId === c.id} className={`${secondary} border-ink`}>
+                  {busyId === c.id ? '삭제 중…' : '정말 삭제'}
+                </button>
+                <button type="button" onClick={() => setConfirmId(null)} className={secondary}>
+                  취소
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setConfirmId(c.id)} className={secondary}>
+                삭제
+              </button>
+            )}
+          </span>
+        </div>
+        {editId === c.id && (
+          <PopupEditor
+            closure={c}
+            onDone={async (changed) => {
+              setEditId(null);
+              if (changed) await onDeleted();
+            }}
+          />
+        )}
+      </li>
+    );
+  };
+
 
   return (
     <section aria-labelledby="closure-list" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-6 md:p-8">
@@ -367,5 +424,52 @@ function ClosureList({ items, onDeleted }: { items: Closure[] | null; onDeleted:
         </details>
       )}
     </section>
+  );
+}
+
+/** 이미 등록한 휴진의 팝업 기간만 고치기 */
+function PopupEditor({ closure, onDone }: { closure: Closure; onDone: (changed: boolean) => Promise<void> }) {
+  const range = popupRange(closure);
+  const [value, setValue] = useState<PopupValue>(() =>
+    range ? { on: true, start: range.start, end: range.end, touched: true } : { ...defaultPopup(closure.start, closure.end), on: false },
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const save = async () => {
+    if (!popupValid(value)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await updateDoc(
+        doc(firebase().db, 'closures', closure.id),
+        value.on
+          ? { popupStart: value.start, popupEnd: value.end, popupOff: deleteField() }
+          : { popupOff: true, popupStart: deleteField(), popupEnd: deleteField() },
+      );
+      await onDone(true);
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 rounded-2xl border border-line bg-paper p-4 md:p-5">
+      <PopupFields idPrefix={`edit-${closure.id}`} value={value} onChange={setValue} closure={closure} />
+      {error && (
+        <p role="alert" className="mt-3 font-semibold">
+          {error}
+        </p>
+      )}
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={() => onDone(false)} className={secondary}>
+          취소
+        </button>
+        <button type="button" onClick={save} disabled={busy || !popupValid(value)} className={`${primary} flex-1`}>
+          {busy ? '저장 중…' : '팝업 기간 저장'}
+        </button>
+      </div>
+    </div>
   );
 }
