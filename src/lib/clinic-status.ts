@@ -31,8 +31,8 @@ const toMin = (hhmm: string) => {
   return h * 60 + m;
 };
 
-export function rowForDay(day: number) {
-  const rows: readonly DayHours[] = clinic.hours;
+/** rows: 원장님이 고친 진료시간 (없으면 clinic.ts 기본값) */
+export function rowForDay(day: number, rows: readonly DayHours[] = clinic.hours) {
   return rows.find((h) => h.day === ROW_BY_DAY[day])!;
 }
 
@@ -44,10 +44,10 @@ export function speakTime(hhmm: string) {
   return `${ampm} ${h12}시${m ? ` ${m}분` : ''}`;
 }
 
-function nextOpening(fromDay: number, fromYmd: string, closures: readonly Closure[]) {
+function nextOpening(fromDay: number, fromYmd: string, closures: readonly Closure[], rows: readonly DayHours[]) {
   for (let i = 1; i <= 60; i++) {
     const d = (fromDay + i) % 7;
-    const row = rowForDay(d);
+    const row = rowForDay(d, rows);
     if (row.closed || closureOn(addDays(fromYmd, i), closures)) continue;
     const label = i === 1 ? '내일' : i < 7 ? `${ROW_BY_DAY[d]}요일` : formatKoreanDate(addDays(fromYmd, i));
     return { label, time: row.open };
@@ -55,21 +55,25 @@ function nextOpening(fromDay: number, fromYmd: string, closures: readonly Closur
   return { label: '', time: '' };
 }
 
-export function getClinicStatus(date = new Date(), closures: readonly Closure[] = []): ClinicStatus {
+export function getClinicStatus(
+  date = new Date(),
+  closures: readonly Closure[] = [],
+  rows: readonly DayHours[] = clinic.hours,
+): ClinicStatus {
   const { day, minutes } = nowInSeoul(date);
   const today = kstDate(date);
-  const row = rowForDay(day);
+  const row = rowForDay(day, rows);
   const special = closureOn(today, closures);
   if (special) {
-    return { kind: 'closed', reason: `휴진 (${special.reason})`, next: nextOpening(day, today, closures) };
+    return { kind: 'closed', reason: `휴진 (${special.reason})`, next: nextOpening(day, today, closures, rows) };
   }
   if (row.closed) {
-    return { kind: 'closed', reason: row.note ?? '휴진일', next: nextOpening(day, today, closures) };
+    return { kind: 'closed', reason: row.note ?? '휴진일', next: nextOpening(day, today, closures, rows) };
   }
   const open = toMin(row.open);
   const close = toMin(row.close);
   if (minutes < open) return { kind: 'before', opens: row.open };
-  if (minutes >= close) return { kind: 'closed', reason: '오늘 진료 종료', next: nextOpening(day, today, closures) };
+  if (minutes >= close) return { kind: 'closed', reason: '오늘 진료 종료', next: nextOpening(day, today, closures, rows) };
   if (row.lunch) {
     const [ls, le] = row.lunch.split(' - ');
     if (minutes >= toMin(ls) && minutes < toMin(le)) return { kind: 'lunch', resume: le };

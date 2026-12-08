@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type React from 'react';
 import Icon from '@/components/common/Icon';
 import { clinic, navigation } from '@/data/clinic';
+import { useSiteContent } from '@/components/common/SiteContentProvider';
 
 type Props = {
   id: string;
@@ -23,6 +25,7 @@ type Props = {
  */
 export default function MobileMenu({ id, open, onClose, onNavigate, pathname, toggleRef }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const { summary } = useSiteContent();
 
   useEffect(() => {
     if (!open) return;
@@ -62,11 +65,12 @@ export default function MobileMenu({ id, open, onClose, onNavigate, pathname, to
 
   if (!open) return null;
 
-  return (
+  // 헤더가 유리(backdrop-filter)라서 그 안의 fixed 요소는 헤더 높이에 갇혀요 → body 로 꺼내 그려요
+  return createPortal(
     <div
       id={id}
       ref={panelRef}
-      className="fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto overscroll-contain bg-paper lg:hidden"
+      className="fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto overscroll-contain bg-paper/90 backdrop-blur-2xl backdrop-saturate-150 lg:hidden"
     >
       <nav aria-label="전체 메뉴" className="mx-auto max-w-[44rem] px-5 pt-4 pb-10 md:px-8">
         <ul className="divide-y divide-line">
@@ -128,16 +132,18 @@ export default function MobileMenu({ id, open, onClose, onNavigate, pathname, to
           )}
         </ul>
 
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
+        <div className="glass-panel mt-6 rounded-2xl p-5">
           <p className="flex items-center gap-2 text-eyebrow text-brand-deep">
             <Icon name="clock" size={18} />
             진료시간
           </p>
           <ul className="mt-2 space-y-1 text-[1.0625rem]">
-            <li className="tabular">{clinic.hoursSummary.weekday}</li>
-            <li className="tabular">{clinic.hoursSummary.saturday}</li>
-            <li className="tabular">{clinic.hoursSummary.lunch}</li>
-            <li className="font-semibold">{clinic.hoursSummary.closed}</li>
+            {[summary.weekday, summary.saturday, summary.sunday, summary.lunch].filter(Boolean).map((line) => (
+              <li key={line} className="tabular">
+                {line}
+              </li>
+            ))}
+            <li className="font-semibold">{summary.closed}</li>
           </ul>
           <a
             href={clinic.phoneHref}
@@ -148,6 +154,7 @@ export default function MobileMenu({ id, open, onClose, onNavigate, pathname, to
           </a>
         </div>
       </nav>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// 이종석치과 휴진 관리 보안 규칙
+// 이종석치과 관리자(휴진 관리 · 문구 수정) 보안 규칙
 // Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭에 이 내용을 그대로 붙여 넣고 '게시'를 눌러요.
 // 관리자(저장·삭제 가능) 이메일: 원장님 계정. 바꾸려면 아래 목록을 고치고 콘솔에서 다시 게시해요.
 service cloud.firestore {
@@ -25,6 +25,18 @@ service cloud.firestore {
     match /closures/{id} {
       allow read: if true;
       allow create, update: if isAdmin() && validClosure();
+      allow delete: if isAdmin();
+    }
+
+    // 홈페이지 문구: 문서 하나(content/site)에 JSON 문자열로 저장
+    // 누구나 읽기, 저장은 원장님만. 내용 검사는 사이트가 읽을 때 칸마다 다시 해요.
+    match /content/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && id == 'site'
+        && request.resource.data.keys().hasOnly(['json', 'updatedAt', 'updatedBy'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() > 2
+        && request.resource.data.json.size() <= 200000;
       allow delete: if isAdmin();
     }
 

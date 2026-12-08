@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { summarizeHours } from '@/lib/site-content';
+import { getSiteContent } from '@/lib/site-content-server';
 import PageHeader from '@/components/common/PageHeader';
 import Container from '@/components/common/Container';
 import Icon from '@/components/common/Icon';
@@ -13,7 +15,8 @@ export const metadata: Metadata = {
   description: `${clinic.name} 진료시간, 전화 예약 방법, 임플란트·틀니 건강보험 적용 안내`,
 };
 
-export default function GuidePage() {
+export default async function GuidePage() {
+  const hours = summarizeHours((await getSiteContent()).hours);
   return (
     <>
       <PageHeader eyebrow="진료 안내" title="진료 안내" description={clinic.reservationNote} />
@@ -26,7 +29,7 @@ export default function GuidePage() {
               진료시간
             </h2>
             <p className="mt-3 text-body text-ink-muted">
-              목요일은 정기 휴진이고, 토요일은 오후 1시에 진료를 마칩니다.
+              {hours.sentence}
             </p>
             <a
               href={clinic.phoneHref}

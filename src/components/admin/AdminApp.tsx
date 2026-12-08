@@ -1,6 +1,5 @@
 'use client';
 
-import { FirebaseError } from 'firebase/app';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp } from 'firebase/firestore';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -8,25 +7,15 @@ import { refreshSite } from '@/app/admin/actions';
 import { CLOSURE_REASONS, type Closure } from '@/lib/closures';
 import { daysInclusive, formatRange, isYmd, kstDate } from '@/lib/dates';
 import { firebase, firebaseConfigured } from '@/lib/firebase-client';
+import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
+import ContentEditor from './ContentEditor';
 
-const input =
-  'mt-2 block min-h-14 w-full rounded-xl border border-line bg-surface px-4 text-[1.0625rem] text-ink focus-visible:border-ink';
-const primary =
-  'inline-flex min-h-14 items-center justify-center rounded-xl bg-brand px-6 text-button text-on-brand hover:bg-brand-hover disabled:opacity-50';
-const secondary =
-  'inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 text-button hover:border-ink disabled:opacity-50';
+const input = inputCls;
+const primary = primaryCls;
+const secondary = secondaryCls;
+const message = adminMessage;
 
-function message(e: unknown) {
-  const code = e instanceof FirebaseError ? e.code : '';
-  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found')
-    return '이메일 또는 비밀번호가 맞지 않습니다.';
-  if (code === 'auth/too-many-requests') return '여러 번 틀려서 잠시 막혔습니다. 몇 분 뒤에 다시 해 주세요.';
-  if (code === 'auth/network-request-failed' || code === 'unavailable') return '인터넷 연결을 확인해 주세요.';
-  if (code === 'permission-denied') return '이 계정은 저장 권한이 없습니다. 관리자 이메일 설정을 확인해 주세요.';
-  return '문제가 생겼습니다. 잠시 뒤 다시 해 주세요.';
-}
-
-/** 원장님 휴진 관리 화면: 로그인 → 휴진 등록 → 목록·삭제 */
+/** 원장님 관리 화면: 로그인 → [휴진 관리 | 문구 수정] */
 export default function AdminApp() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
 
@@ -79,9 +68,9 @@ function Login() {
     <form onSubmit={submit} className="rounded-[1.75rem] border border-line bg-surface p-6 md:p-10" aria-labelledby="login-title">
       <p className="text-eyebrow text-brand-deep">원장님 전용</p>
       <h1 id="login-title" className="mt-2 text-h2">
-        휴진 관리
+        병원 관리
       </h1>
-      <p className="mt-2 text-body text-ink-muted">로그인하면 휴가·명절 휴진을 등록할 수 있습니다.</p>
+      <p className="mt-2 text-body text-ink-muted">로그인하면 휴진을 등록하고 홈페이지 문구를 고칠 수 있습니다.</p>
       <label className="mt-8 block text-[1rem] font-semibold">
         이메일
         <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
@@ -109,7 +98,48 @@ function Login() {
   );
 }
 
+const TABS = [
+  { id: 'closures', label: '휴진 관리' },
+  { id: 'content', label: '문구 수정' },
+] as const;
+
 function Dashboard({ user }: { user: User }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('closures');
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-eyebrow text-brand-deep">원장님 전용</p>
+          <h1 className="mt-2 text-h2">병원 관리</h1>
+        </div>
+        <button type="button" onClick={() => signOut(firebase().auth)} className={secondary}>
+          로그아웃
+        </button>
+      </div>
+      <p className="mt-2 text-caption text-ink-muted">{user.email} 로 로그인했습니다.</p>
+
+      {/* 큰 두 칸 탭. 화면이 서로 독립적이라 버튼(aria-pressed)으로 단순하게 */}
+      <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl border border-line bg-surface p-1.5">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className="min-h-14 rounded-xl text-[1.0625rem] font-semibold text-ink-muted aria-pressed:bg-brand aria-pressed:text-on-brand"
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'closures' ? <ClosuresPanel user={user} /> : <ContentEditor user={user} />}
+    </div>
+  );
+}
+
+function ClosuresPanel({ user }: { user: User }) {
   const [items, setItems] = useState<Closure[] | null>(null);
   const [loadError, setLoadError] = useState('');
 
@@ -140,17 +170,6 @@ function Dashboard({ user }: { user: User }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-eyebrow text-brand-deep">원장님 전용</p>
-          <h1 className="mt-2 text-h2">휴진 관리</h1>
-        </div>
-        <button type="button" onClick={() => signOut(firebase().auth)} className={secondary}>
-          로그아웃
-        </button>
-      </div>
-      <p className="mt-2 text-caption text-ink-muted">{user.email} 로 로그인했습니다.</p>
-
       <ClosureForm user={user} onSaved={changed} />
       {loadError && (
         <p role="alert" className="mt-6 rounded-xl bg-brand-soft px-4 py-3 font-semibold">

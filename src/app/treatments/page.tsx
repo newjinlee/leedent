@@ -5,10 +5,12 @@ import Container from '@/components/common/Container';
 import Icon from '@/components/common/Icon';
 import TreatmentIcon from '@/components/common/TreatmentIcon';
 import { treatments } from '@/data/clinic';
+import { getSiteContent } from '@/lib/site-content-server';
 
 export const metadata: Metadata = { title: '진료과목' };
 
-export default function TreatmentsPage() {
+export default async function TreatmentsPage() {
+  const content = await getSiteContent();
   return (
     <>
       <PageHeader eyebrow="진료 안내" title="진료과목" description="치과보철과 전문의가 진단부터 마무리까지 직접 진료합니다." />
@@ -23,7 +25,7 @@ export default function TreatmentsPage() {
                 <TreatmentIcon slug={t.slug} size={48} className="shrink-0 text-ink-muted group-hover:text-ink" />
                 <span className="flex-1">
                   <span className="block text-h3">{t.label}</span>
-                  <span className="mt-1 block text-caption text-ink-muted">{t.description}</span>
+                  <span className="mt-1 block text-caption text-ink-muted">{content.treatments[t.slug].description}</span>
                 </span>
                 <Icon name="arrow-right" className="shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-1" />
               </Link>

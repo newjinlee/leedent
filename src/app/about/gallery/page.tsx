@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: '둘러보기 · 장비' };
 export default function GalleryPage() {
   return (
     <>
-      <PageHeader eyebrow="병원 소개" title="둘러보기 · 장비" description="진료실과 장비를 소개합니다. 직접 찍은 사진만 올렸습니다." />
+      <PageHeader eyebrow="병원 소개" title="둘러보기 · 장비" description="진료실과 장비를 소개합니다." />
       <section aria-label="원내 사진" className="section-y bg-surface">
         <Container>
           <ul className="grid gap-4 md:grid-cols-2 lg:gap-6">

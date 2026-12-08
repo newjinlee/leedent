@@ -6,6 +6,8 @@ import Container from '@/components/common/Container';
 import Icon from '@/components/common/Icon';
 import { clinic, treatments } from '@/data/clinic';
 import { treatmentContents } from '@/data/treatments-content';
+import { summarizeHours } from '@/lib/site-content';
+import { getSiteContent } from '@/lib/site-content-server';
 
 type Params = { slug: string };
 
@@ -15,14 +17,21 @@ export function generateStaticParams(): Params[] {
 
 export const dynamicParams = false;
 
-function find(slug: string) {
+/** 문구는 원장님이 /admin '문구 수정'에서 고친 것 (없으면 treatments-content.ts 기본값) */
+async function find(slug: string) {
   const t = treatments.find((x) => x.slug === slug);
-  return t ? { meta: t, content: treatmentContents[t.slug] } : null;
+  if (!t) return null;
+  const site = await getSiteContent();
+  return {
+    meta: t,
+    content: { ...site.treatments[t.slug], insurance: treatmentContents[t.slug].insurance },
+    hours: summarizeHours(site.hours),
+  };
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
-  const found = find(slug);
+  const found = await find(slug);
   if (!found) return { title: '진료과목' };
   return {
     title: `${found.meta.label} | 진접 치과`,
@@ -32,13 +41,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 /**
  * 진료과목 상세 템플릿: 소개 → 이런 분께 → 치료 과정 → 알아두세요 → (건강보험) → FAQ → 전화 예약
- * 문구는 src/data/treatments-content.ts (원장님 검수 필요)
+ * 문구 기본값은 src/data/treatments-content.ts, 원장님이 /admin 에서 고치면 그 문구로 바뀌어요
  */
 export default async function TreatmentPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
-  const found = find(slug);
+  const found = await find(slug);
   if (!found) notFound();
-  const { meta, content } = found;
+  const { meta, content, hours } = found;
   const others = treatments.filter((t) => t.slug !== meta.slug);
 
   return (
@@ -49,8 +58,8 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
       <section aria-labelledby="for-who">
         <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div className="max-w-[34em] space-y-4 text-body">
-            {content.intro.map((p) => (
-              <p key={p}>{p}</p>
+            {content.intro.map((p, i) => (
+              <p key={i}>{p}</p>
             ))}
           </div>
           <div className="rounded-2xl border border-line bg-surface p-6 md:p-7">
@@ -58,8 +67,8 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
               이런 분께 필요합니다
             </h2>
             <ul className="mt-4 space-y-3">
-              {content.forWho.map((w) => (
-                <li key={w} className="flex gap-3 text-[1.0625rem] leading-relaxed">
+              {content.forWho.map((w, i) => (
+                <li key={i} className="flex gap-3 text-[1.0625rem] leading-relaxed">
                   <span
                     aria-hidden="true"
                     className="mt-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand"
@@ -84,7 +93,7 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
           </h2>
           <ol className="mt-8 grid gap-4 md:grid-cols-2">
             {content.steps.map((s, i) => (
-              <li key={s.title} className="rounded-2xl border border-line bg-paper p-6 md:p-8">
+              <li key={i} className="rounded-2xl border border-line bg-paper p-6 md:p-8">
                 <p className="tabular text-[2.75rem] leading-none font-light tracking-[-0.04em] text-metal-dark" aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
                 </p>
@@ -97,53 +106,59 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
             ))}
           </ol>
 
-          <div className="mt-8 rounded-2xl border border-line bg-surface p-6 md:p-8">
-            <h3 className="text-eyebrow text-brand-deep">알아두세요</h3>
-            <ul className="mt-3 space-y-2 text-[1rem] leading-relaxed">
-              {content.notes.map((n) => (
-                <li key={n} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand-deep" />
-                  {n}
-                </li>
-              ))}
-            </ul>
-            {content.insurance && (
-              <Link
-                href="/guide#insurance-heading"
-                className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl border border-line bg-paper px-5 text-button hover:border-ink"
-              >
-                만 65세 이상 건강보험 기준 보기
-                <Icon name="arrow-right" size={18} />
-              </Link>
-            )}
-          </div>
+          {(content.notes.length > 0 || content.insurance) && (
+            <div className="mt-8 rounded-2xl border border-line bg-surface p-6 md:p-8">
+              <h3 className="text-eyebrow text-brand-deep">알아두세요</h3>
+              {content.notes.length > 0 && (
+                <ul className="mt-3 space-y-2 text-[1rem] leading-relaxed">
+                  {content.notes.map((n, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand-deep" />
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {content.insurance && (
+                <Link
+                  href="/guide#insurance-heading"
+                  className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl border border-line bg-paper px-5 text-button hover:border-ink"
+                >
+                  만 65세 이상 건강보험 기준 보기
+                  <Icon name="arrow-right" size={18} />
+                </Link>
+              )}
+            </div>
+          )}
         </Container>
       </section>
 
-      {/* FAQ */}
-      <section aria-labelledby="faq">
-        <Container className="py-12 md:py-16">
-          <h2 id="faq" className="text-h2">
-            자주 묻는 질문
-          </h2>
-          <div className="mt-6 divide-y divide-line border-y border-line">
-            {content.faq.map((f) => (
-              <details key={f.q} className="group">
-                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[1.125rem] font-semibold [&::-webkit-details-marker]:hidden">
-                  <span>
-                    <span aria-hidden="true" className="mr-2 text-brand-deep">
-                      Q.
+      {/* FAQ (원장님이 질문을 모두 지우면 숨겨요) */}
+      {content.faq.length > 0 && (
+        <section aria-labelledby="faq">
+          <Container className="py-12 md:py-16">
+            <h2 id="faq" className="text-h2">
+              자주 묻는 질문
+            </h2>
+            <div className="mt-6 divide-y divide-line border-y border-line">
+              {content.faq.map((f, i) => (
+                <details key={i} className="group">
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[1.125rem] font-semibold [&::-webkit-details-marker]:hidden">
+                    <span>
+                      <span aria-hidden="true" className="mr-2 text-brand-deep">
+                        Q.
+                      </span>
+                      {f.title}
                     </span>
-                    {f.q}
-                  </span>
-                  <Icon name="chevron-down" size={22} className="shrink-0 transition-transform group-open:rotate-180" />
-                </summary>
-                <p className="pb-5 pl-7 text-body text-ink-muted">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </Container>
-      </section>
+                    <Icon name="chevron-down" size={22} className="shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="pb-5 pl-7 text-body text-ink-muted">{f.body}</p>
+                </details>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       {/* 전화 예약 */}
       <section aria-labelledby="cta" className="bg-brand text-paper">
@@ -154,7 +169,7 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
             </h2>
             <p className="mt-2 text-body text-paper/80">검사 후 꼭 필요한 치료만 설명드립니다.</p>
             <p className="mt-2 text-body text-paper/80">
-              {clinic.hoursSummary.weekday} · {clinic.hoursSummary.saturday} · {clinic.hoursSummary.closed}
+              {[hours.weekday, hours.saturday, hours.closed].filter(Boolean).join(' · ')}
             </p>
           </div>
           <a

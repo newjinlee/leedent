@@ -1,0 +1,377 @@
+import { clinic, treatments, type DayHours, type TreatmentSlug } from '@/data/clinic';
+import { treatmentContents } from '@/data/treatments-content';
+
+/**
+ * 원장님이 /admin '문구 수정'에서 고칠 수 있는 내용.
+ * 저장소: Firestore 'content/site' 문서의 json 필드 (문자열 하나에 전체를 담아요).
+ *
+ * 기본값은 지금 코드에 있는 문구(clinic.ts, treatments-content.ts)예요.
+ * 저장된 값은 칸마다 형식·글자 수를 검사해서, 비었거나 이상한 칸은 기본값으로 보여줘요.
+ * → 데이터가 깨져도 사이트가 무너지지 않아요.
+ */
+
+/* ───────── 타입 ───────── */
+
+/** 하루 진료시간. 배열 순서는 Date.getDay() 와 같아요: 0=일 … 6=토 */
+export type HoursDay = {
+  closed: boolean;
+  open: string;
+  close: string;
+  /** 점심시간 없으면 '' */
+  lunchStart: string;
+  lunchEnd: string;
+  /** 휴진일에 보여줄 말 (예: 정기 휴진) */
+  note: string;
+};
+
+export type Pair = { title: string; body: string };
+
+export type TreatmentText = {
+  /** 목록·메뉴에 보이는 짧은 설명 */
+  description: string;
+  headline: string;
+  intro: string[];
+  forWho: string[];
+  steps: Pair[];
+  notes: string[];
+  faq: Pair[];
+};
+
+export type SiteContent = {
+  hours: HoursDay[];
+  hero: { title: string; lead: string };
+  slogan: string;
+  share: { title: string; description: string };
+  doctor: {
+    greeting: string;
+    highlights: string[];
+    career: { group: string; items: string[] }[];
+  };
+  principles: Pair[];
+  treatments: Record<TreatmentSlug, TreatmentText>;
+};
+
+/* ───────── 글자 수 제한 (관리자 화면과 검사에서 같이 써요) ───────── */
+
+export const LIMITS = {
+  heroTitleLine: 22,
+  heroTitleLines: 2,
+  heroLead: 80,
+  slogan: 60,
+  shareTitle: 40,
+  shareDescription: 80,
+  greeting: 400,
+  highlight: 30,
+  highlights: 6,
+  careerGroup: 15,
+  careerGroups: 6,
+  careerItem: 40,
+  careerItems: 8,
+  principleTitle: 20,
+  principleBody: 90,
+  description: 24,
+  headline: 60,
+  intro: 200,
+  intros: 4,
+  forWho: 60,
+  forWhos: 8,
+  stepTitle: 24,
+  stepBody: 160,
+  steps: 6,
+  note: 120,
+  notes: 8,
+  faqQ: 60,
+  faqA: 300,
+  faqs: 8,
+  dayNote: 12,
+} as const;
+
+export const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'] as const;
+/** 화면에 보여주는 순서: 월 → 토 → 일 */
+export const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+
+/* ───────── 기본값: 지금 코드의 문구 ───────── */
+
+const ROW_LABEL = ['일·공휴일', '월', '화', '수', '목', '금', '토'];
+
+function defaultHours(): HoursDay[] {
+  const rows: readonly DayHours[] = clinic.hours;
+  return ROW_LABEL.map((label) => {
+    const r = rows.find((h) => h.day === label)!;
+    if (r.closed) return { closed: true, open: '09:30', close: '18:00', lunchStart: '', lunchEnd: '', note: r.note ?? '' };
+    const [ls = '', le = ''] = r.lunch ? r.lunch.split(' - ') : [];
+    return { closed: false, open: r.open, close: r.close, lunchStart: ls, lunchEnd: le, note: '' };
+  });
+}
+
+export const DEFAULT_CONTENT: SiteContent = {
+  hours: defaultHours(),
+  hero: {
+    title: '가족에게 권하지 않을 치료는\n환자분들에게 권하지 않습니다',
+    lead: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다.`,
+  },
+  slogan: clinic.slogan,
+  share: {
+    title: `치과보철과 전문의 ${clinic.name}`,
+    description: '경기도 남양주시 진접읍 장현천로 28 우경메디플라자 6층 602호',
+  },
+  doctor: {
+    greeting: `${clinic.openedYear}년 진접에 처음 문을 열었습니다. 상담부터 치료 마무리까지 직접 진료하고, 필요한 치료만 말씀드립니다.`,
+    highlights: [...clinic.doctor.highlights],
+    career: clinic.doctor.career.map((c) => ({ group: c.group, items: [...c.items] })),
+  },
+  principles: clinic.principles.map((p) => ({ title: p.title, body: p.body })),
+  treatments: Object.fromEntries(
+    treatments.map((t) => {
+      const c = treatmentContents[t.slug];
+      return [
+        t.slug,
+        {
+          description: t.description,
+          headline: c.headline,
+          intro: [...c.intro],
+          forWho: [...c.forWho],
+          steps: c.steps.map((s) => ({ title: s.title, body: s.body })),
+          notes: [...c.notes],
+          faq: c.faq.map((f) => ({ title: f.q, body: f.a })),
+        },
+      ];
+    }),
+  ) as Record<TreatmentSlug, TreatmentText>,
+};
+
+/* ───────── 검사: 저장된 값 → 안전한 값 ───────── */
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+
+/** 앞뒤 공백 정리 + 길이 검사. 통과 못 하면 null */
+function str(v: unknown, max: number, { allowEmpty = false } = {}): string | null {
+  if (typeof v !== 'string') return null;
+  const s = v.replace(/\r/g, '').trim();
+  if (!allowEmpty && !s) return null;
+  return s.length <= max ? s : null;
+}
+
+function strList(v: unknown, maxLen: number, maxItems: number, { allowEmpty = false } = {}): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const list = v.map((x) => str(x, maxLen)).filter((x): x is string => x !== null).slice(0, maxItems);
+  if (!allowEmpty && list.length === 0) return null;
+  return list;
+}
+
+function pairList(v: unknown, tMax: number, bMax: number, maxItems: number, { allowEmpty = false } = {}): Pair[] | null {
+  if (!Array.isArray(v)) return null;
+  const list = v
+    .map((x) => {
+      const o = (x ?? {}) as Record<string, unknown>;
+      const title = str(o.title, tMax);
+      const body = str(o.body, bMax);
+      return title && body ? { title, body } : null;
+    })
+    .filter((x): x is Pair => x !== null)
+    .slice(0, maxItems);
+  if (!allowEmpty && list.length === 0) return null;
+  return list;
+}
+
+/** 하루 진료시간이 말이 되는지 (여는 시간 < 닫는 시간, 점심은 그 사이) */
+export function validDay(d: HoursDay): boolean {
+  if (d.closed) return true;
+  if (!TIME.test(d.open) || !TIME.test(d.close) || toMin(d.open) >= toMin(d.close)) return false;
+  if (!d.lunchStart && !d.lunchEnd) return true;
+  return (
+    TIME.test(d.lunchStart) &&
+    TIME.test(d.lunchEnd) &&
+    toMin(d.open) < toMin(d.lunchStart) &&
+    toMin(d.lunchStart) < toMin(d.lunchEnd) &&
+    toMin(d.lunchEnd) < toMin(d.close)
+  );
+}
+
+function hoursOf(v: unknown): HoursDay[] {
+  const fallback = DEFAULT_CONTENT.hours;
+  if (!Array.isArray(v) || v.length !== 7) return fallback;
+  return v.map((x, i) => {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const day: HoursDay = {
+      closed: o.closed === true,
+      open: typeof o.open === 'string' ? o.open : '',
+      close: typeof o.close === 'string' ? o.close : '',
+      lunchStart: typeof o.lunchStart === 'string' ? o.lunchStart : '',
+      lunchEnd: typeof o.lunchEnd === 'string' ? o.lunchEnd : '',
+      note: str(o.note, LIMITS.dayNote, { allowEmpty: true }) ?? '',
+    };
+    return validDay(day) ? day : fallback[i];
+  });
+}
+
+function heroTitleOf(v: unknown): string | null {
+  const s = str(v, LIMITS.heroTitleLine * LIMITS.heroTitleLines + 1);
+  if (!s) return null;
+  const lines = s.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length > LIMITS.heroTitleLines || lines.some((l) => l.length > LIMITS.heroTitleLine)) return null;
+  return lines.join('\n');
+}
+
+/** 저장된 JSON(무엇이든) → 화면에 써도 안전한 SiteContent */
+export function sanitizeContent(raw: unknown): SiteContent {
+  const d = DEFAULT_CONTENT;
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+  const careerRaw = Array.isArray(o.doctor?.career) ? o.doctor.career : null;
+  const career = careerRaw
+    ?.map((g: Record<string, unknown>) => {
+      const group = str(g?.group, LIMITS.careerGroup);
+      const items = strList(g?.items, LIMITS.careerItem, LIMITS.careerItems);
+      return group && items ? { group, items } : null;
+    })
+    .filter(Boolean)
+    .slice(0, LIMITS.careerGroups) as SiteContent['doctor']['career'] | undefined;
+
+  const principles = pairList(o.principles, LIMITS.principleTitle, LIMITS.principleBody, 3);
+
+  const treatmentText = Object.fromEntries(
+    treatments.map(({ slug }) => {
+      const t = (o.treatments?.[slug] ?? {}) as Record<string, unknown>;
+      const def = d.treatments[slug];
+      return [
+        slug,
+        {
+          description: str(t.description, LIMITS.description) ?? def.description,
+          headline: str(t.headline, LIMITS.headline) ?? def.headline,
+          intro: strList(t.intro, LIMITS.intro, LIMITS.intros) ?? def.intro,
+          forWho: strList(t.forWho, LIMITS.forWho, LIMITS.forWhos) ?? def.forWho,
+          steps: pairList(t.steps, LIMITS.stepTitle, LIMITS.stepBody, LIMITS.steps) ?? def.steps,
+          notes: strList(t.notes, LIMITS.note, LIMITS.notes, { allowEmpty: true }) ?? def.notes,
+          faq: pairList(t.faq, LIMITS.faqQ, LIMITS.faqA, LIMITS.faqs, { allowEmpty: true }) ?? def.faq,
+        },
+      ];
+    }),
+  ) as Record<TreatmentSlug, TreatmentText>;
+
+  return {
+    hours: hoursOf(o.hours),
+    hero: {
+      title: heroTitleOf(o.hero?.title) ?? d.hero.title,
+      lead: str(o.hero?.lead, LIMITS.heroLead) ?? d.hero.lead,
+    },
+    slogan: str(o.slogan, LIMITS.slogan) ?? d.slogan,
+    share: {
+      title: str(o.share?.title, LIMITS.shareTitle) ?? d.share.title,
+      description: str(o.share?.description, LIMITS.shareDescription) ?? d.share.description,
+    },
+    doctor: {
+      greeting: str(o.doctor?.greeting, LIMITS.greeting) ?? d.doctor.greeting,
+      highlights: strList(o.doctor?.highlights, LIMITS.highlight, LIMITS.highlights) ?? d.doctor.highlights,
+      career: career && career.length ? career : d.doctor.career,
+    },
+    // 진료 원칙은 화면 배치(지그재그 3칸) 때문에 꼭 3개
+    principles: principles && principles.length === 3 ? principles : d.principles,
+    treatments: treatmentText,
+  };
+}
+
+/* ───────── 진료시간 → 화면 문구 ───────── */
+
+/** 진료 상태 계산·시간표용 행 (월 → 토 → 일·공휴일) */
+export function toDayHours(hours: HoursDay[]): DayHours[] {
+  return DAY_ORDER.map((i) => {
+    const h = hours[i];
+    const day = ROW_LABEL[i];
+    if (h.closed) return { day, closed: true as const, ...(h.note ? { note: h.note } : {}) };
+    return {
+      day,
+      open: h.open,
+      close: h.close,
+      ...(h.lunchStart && h.lunchEnd ? { lunch: `${h.lunchStart} - ${h.lunchEnd}` } : {}),
+    };
+  });
+}
+
+const range = (h: HoursDay) => `${h.open} - ${h.close}`;
+
+/**
+ * 진료시간 요약 문구. 헤더·푸터·메뉴·히어로·안내 페이지가 모두 이걸 써서 한 곳만 고치면 전부 바뀌어요.
+ * 공휴일은 늘 휴진이라고 가정해요 (예외는 휴진 관리에서).
+ */
+export function summarizeHours(hours: HoursDay[]) {
+  // 평일(월~금) 중 진료하는 날을 시간대별로 묶기
+  const groups = new Map<string, number[]>();
+  for (const i of [1, 2, 3, 4, 5]) {
+    if (hours[i].closed) continue;
+    const key = range(hours[i]);
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  }
+  const weekday =
+    groups.size === 0
+      ? ''
+      : groups.size === 1
+        ? `평일 ${[...groups.keys()][0]}`
+        : [...groups].map(([r, days]) => `${days.map((i) => DAY_NAMES[i]).join('·')} ${r}`).join(' / ');
+
+  const sat = hours[6];
+  const sun = hours[0];
+  const saturday = sat.closed ? '' : `토요일 ${range(sat)}`;
+  const saturdayShort = sat.closed ? '' : `토 ${range(sat)}`;
+  const sunday = sun.closed ? '' : `일요일 ${range(sun)}`;
+
+  const lunchDay = [1, 2, 3, 4, 5, 6].map((i) => hours[i]).find((h) => !h.closed && h.lunchStart);
+  const lunch = lunchDay ? `점심 ${lunchDay.lunchStart} - ${lunchDay.lunchEnd}` : '';
+
+  const closedIdx = [1, 2, 3, 4, 5, 6, 0].filter((i) => hours[i].closed);
+  const closedNames = closedIdx.map((i) => DAY_NAMES[i]);
+  /** 일요일 말고 쉬는 요일 (헤더 칩, '목요일은 정기 휴진' 문구) */
+  const regularClosed = closedIdx.filter((i) => i !== 0).map((i) => DAY_NAMES[i]);
+
+  return {
+    weekday,
+    saturday,
+    saturdayShort,
+    sunday,
+    lunch,
+    /** 목요일 · 일요일 · 공휴일 휴진 */
+    closed: `${[...closedNames.map((n) => `${n}요일`), '공휴일'].join(' · ')} 휴진`,
+    /** 목 · 일 · 공휴일 휴진 */
+    closedShort: `${[...closedNames, '공휴일'].join(' · ')} 휴진`,
+    /** 목 · 일 휴진 (공휴일 빼고, 좁은 곳용) */
+    closedDaysShort: closedNames.length ? `${closedNames.join(' · ')} 휴진` : '',
+    /** 헤더 칩: 목요일 휴진 */
+    chip: regularClosed.length ? `${regularClosed.join('·')}요일 휴진` : '',
+    /** 오시는 길 안내 제목 */
+    closedTitle: regularClosed.length
+      ? `${regularClosed.join('·')}요일은 정기 휴진입니다`
+      : '일요일과 공휴일은 휴진입니다',
+    /** 안내 페이지 한 문장 */
+    sentence: guideSentence(regularClosed, sat),
+  };
+}
+
+function guideSentence(regularClosed: string[], sat: HoursDay) {
+  const closed = regularClosed.length ? `${regularClosed.join('·')}요일은 정기 휴진` : '';
+  const saturday = sat.closed ? '' : `토요일은 ${speak(sat.close)}에 진료를 마칩니다`;
+  if (closed && saturday) return `${closed}이고, ${saturday}.`;
+  if (closed) return `${closed}입니다.`;
+  if (saturday) return `${saturday}.`;
+  return '일요일과 공휴일은 휴진합니다.';
+}
+
+/** "13:00" → "오후 1시" */
+function speak(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}시${m ? ` ${m}분` : ''}`;
+}
+
+/* ───────── 의료광고 표현 경고 (저장은 막지 않고 알려만 줘요) ───────── */
+
+const RISKY: [RegExp, string][] = [
+  [/최고|최상|최초|유일|1위|일등|넘버원|국내\s*최/, '최상급·비교 표현'],
+  [/완벽|100\s*%|확실|보장|반드시\s*(성공|좋아)/, '효과 보장 표현'],
+  [/무통|통증\s*(이|은)?\s*없|안\s*아프|부작용\s*(이|은)?\s*없/, '통증·부작용이 없다는 표현'],
+  [/할인|이벤트|무료\s*(시술|진료|검진)|공짜|특가/, '할인·이벤트 표현'],
+  [/후기|치료\s*전후|전후\s*사진/, '치료 후기·전후 비교'],
+];
+
+export function adWarnings(text: string): string[] {
+  return RISKY.filter(([re]) => re.test(text)).map(([, label]) => label);
+}

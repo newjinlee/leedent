@@ -5,14 +5,20 @@ import Icon from '@/components/common/Icon';
 import ImagePlaceholder from '@/components/common/ImagePlaceholder';
 import PageHeader from '@/components/common/PageHeader';
 import { clinic } from '@/data/clinic';
+import { getSiteContent } from '@/lib/site-content-server';
 
-export const metadata: Metadata = {
-  title: '원장 소개',
-  description: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장. ${clinic.slogan}`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getSiteContent();
+  return {
+    title: '원장 소개',
+    description: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장. ${content.slogan}`,
+  };
+}
 
-export default function DoctorPage() {
+export default async function DoctorPage() {
   const { doctor } = clinic;
+  // 인사말·약력은 원장님이 /admin '문구 수정'에서 고칠 수 있어요
+  const content = await getSiteContent();
   return (
     <>
       <PageHeader eyebrow="병원 소개" title="원장 소개" description={`${doctor.specialty} ${doctor.name} 원장이 직접 진료합니다.`} />
@@ -31,15 +37,12 @@ export default function DoctorPage() {
               {doctor.name} 원장
             </h2>
             <blockquote className="mt-8 border-l-2 border-ink pl-5 text-[1.1875rem] leading-relaxed font-medium md:text-[1.3125rem]">
-              “{clinic.slogan}”
+              “{content.slogan}”
             </blockquote>
-            {/* TODO: 원장님 인사말 한 문단 (직접 받은 문장으로) */}
-            <p className="mt-6 max-w-[34em] text-body text-ink-muted">
-              {clinic.openedYear}년 진접에 처음 문을 열었습니다. 상담부터 치료 마무리까지 직접 진료하고, 필요한 치료만 말씀드립니다.
-            </p>
+            <p className="mt-6 max-w-[34em] text-body whitespace-pre-line text-ink-muted">{content.doctor.greeting}</p>
 
             <div className="mt-12 grid gap-8 sm:grid-cols-2">
-              {doctor.career.map((c) => (
+              {content.doctor.career.map((c) => (
                 <section key={c.group} aria-labelledby={`career-${c.group}`}>
                   <h3 id={`career-${c.group}`} className="border-b border-ink pb-2 text-[1rem] font-bold">
                     {c.group}

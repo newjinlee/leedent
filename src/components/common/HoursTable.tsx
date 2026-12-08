@@ -1,18 +1,18 @@
 'use client';
 
-import { clinic, type DayHours } from '@/data/clinic';
+import { useSiteContent } from '@/components/common/SiteContentProvider';
 import { useClinicStatus } from '@/lib/use-clinic-status';
 
 const ROW_BY_DAY = ['일·공휴일', '월', '화', '수', '목', '금', '토'];
 
 /**
  * 요일별 진료시간 표. 오늘 요일 행을 강조해요 (화면에 붙은 뒤).
- * 데이터는 src/data/clinic.ts 의 hours 하나만 써요.
+ * 데이터는 원장님이 /admin 에서 고친 진료시간 (없으면 src/data/clinic.ts 기본값).
  */
 export default function HoursTable({ compact = false }: { compact?: boolean }) {
   const state = useClinicStatus();
   const today = state ? ROW_BY_DAY[state.day] : null;
-  const rows: readonly DayHours[] = clinic.hours;
+  const { rows } = useSiteContent();
   return (
     <table className="w-full border-collapse text-left">
       <caption className="sr-only">요일별 진료시간 (점심시간 포함)</caption>

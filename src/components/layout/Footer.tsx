@@ -2,8 +2,12 @@ import Link from 'next/link';
 import Container from '@/components/common/Container';
 import Logo from './Logo';
 import { clinic, navigation, treatments } from '@/data/clinic';
+import { summarizeHours } from '@/lib/site-content';
+import { getSiteContent } from '@/lib/site-content-server';
 
-export default function Footer() {
+export default async function Footer() {
+  const content = await getSiteContent();
+  const hours = summarizeHours(content.hours);
   const year = new Date().getFullYear();
   const linkCls = 'inline-flex min-h-11 items-center underline-offset-4 hover:underline';
 
@@ -14,7 +18,7 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.1fr]">
           <div>
             <Logo tone="light" />
-            <p className="mt-5 max-w-[22rem] text-[1.0625rem] leading-relaxed font-medium text-paper/90">{clinic.slogan}</p>
+            <p className="mt-5 max-w-[22rem] text-[1.0625rem] leading-relaxed font-medium text-paper/90">{content.slogan}</p>
             <p className="mt-2 text-caption text-paper/70">{clinic.openedYear}년부터 진접에서 진료하고 있습니다.</p>
           </div>
 
@@ -22,15 +26,17 @@ export default function Footer() {
             <h2 className="text-eyebrow text-paper/75">진료시간</h2>
             {/* 모바일: 한 줄 요약 / 태블릿 이상: 목록 */}
             <p className="tabular mt-3 text-[1rem] leading-relaxed md:hidden">
-              평일 09:30 - 18:00 · 토 09:30 - 13:00
+              {[hours.weekday, hours.saturdayShort].filter(Boolean).join(' · ')}
               <br />
-              <strong className="font-semibold">목 · 일 · 공휴일 휴진</strong>
+              <strong className="font-semibold">{hours.closedShort}</strong>
             </p>
             <ul className="mt-3 hidden space-y-1.5 text-[1rem] md:block">
-              <li className="tabular">{clinic.hoursSummary.weekday}</li>
-              <li className="tabular">{clinic.hoursSummary.saturday}</li>
-              <li className="tabular">{clinic.hoursSummary.lunch}</li>
-              <li className="font-semibold">{clinic.hoursSummary.closed}</li>
+              {[hours.weekday, hours.saturday, hours.sunday, hours.lunch].filter(Boolean).map((line) => (
+                <li key={line} className="tabular">
+                  {line}
+                </li>
+              ))}
+              <li className="font-semibold">{hours.closed}</li>
             </ul>
           </div>
 

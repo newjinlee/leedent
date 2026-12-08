@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useClosures } from '@/components/common/ClosuresProvider';
+import { useSiteContent } from '@/components/common/SiteContentProvider';
 import { getClinicStatus, nowInSeoul, type ClinicStatus } from './clinic-status';
 
 /**
@@ -10,15 +11,16 @@ import { getClinicStatus, nowInSeoul, type ClinicStatus } from './clinic-status'
  */
 export function useClinicStatus() {
   const closures = useClosures();
+  const { rows } = useSiteContent();
   const [state, setState] = useState<{ status: ClinicStatus; day: number } | null>(null);
   useEffect(() => {
-    const tick = () => setState({ status: getClinicStatus(new Date(), closures), day: nowInSeoul().day });
+    const tick = () => setState({ status: getClinicStatus(new Date(), closures, rows), day: nowInSeoul().day });
     const first = window.setTimeout(tick, 0);
     const id = window.setInterval(tick, 60_000);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(id);
     };
-  }, [closures]);
+  }, [closures, rows]);
   return state;
 }

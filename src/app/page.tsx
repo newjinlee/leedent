@@ -13,28 +13,34 @@ import TreatmentIcon from '@/components/common/TreatmentIcon';
 import ConcernTabs from '@/components/home/ConcernTabs';
 import { clinic, treatments } from '@/data/clinic';
 import lobbySign from '../../public/images/lobby-sign.jpg';
+import { summarizeHours, type SiteContent } from '@/lib/site-content';
+import { getSiteContent } from '@/lib/site-content-server';
 
 /**
  * 메인: 누구인가 → 내 고민은 → 어떻게 진료하나 → 무엇을 하나 → 어떤 곳인가 → 언제·어디로 → 전화
  * 색은 로비 사인월(서리 유리 + 검정 글자 + 은빛 사과) 기준 실버 테마.
  */
-export default function HomePage() {
+export default async function HomePage() {
+  // 원장님이 /admin '문구 수정'에서 고친 문구 (없으면 코드 기본값)
+  const content = await getSiteContent();
   return (
     <>
-      <Hero />
-      <Doctor />
+      <Hero content={content} />
+      <Doctor content={content} />
       <Concerns />
-      <Principles />
-      <Treatments />
+      <Principles content={content} />
+      <Treatments content={content} />
       <Spaces />
-      <Visit />
+      <Visit content={content} />
       <ClosingCta />
     </>
   );
 }
 
 /* ───────── 히어로: 화면을 채우는 로비 사인월 + 정보 띠 ───────── */
-function Hero() {
+function Hero({ content }: { content: SiteContent }) {
+  const hours = summarizeHours(content.hours);
+  const titleLines = content.hero.title.split('\n');
   return (
     <section aria-labelledby="hero-title" className="px-3 pt-3 md:px-4 md:pt-4">
       <div className="relative overflow-hidden rounded-[1.75rem] border border-line bg-surface md:rounded-[2.25rem]">
@@ -47,7 +53,7 @@ function Hero() {
             priority
             placeholder="blur"
             sizes="(min-width: 1024px) 60vw, 100vw"
-            className="object-cover object-[50%_62%] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_10%,black_48%)]"
+            className="object-cover object-[50%_62%] md:max-lg:object-[50%_80%] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_10%,black_48%)]"
           />
           <span className="glass absolute top-4 right-4 rounded-full border border-white/70 px-3.5 py-1.5 text-caption font-semibold text-ink md:top-6 md:right-6">
             우경메디플라자 6층 로비
@@ -55,17 +61,26 @@ function Hero() {
         </div>
 
         <Container className="relative lg:flex lg:min-h-[min(78vh,640px)] lg:items-center">
-          <div className="py-8 md:py-12 lg:max-w-[32rem] lg:py-20">
+          {/* 모바일·태블릿: 사진 아래쪽에 서리 유리 패널로 겹쳐 올려요 / PC: 사진 왼쪽 여백에 그대로 */}
+          <div className="relative max-lg:glass-panel max-lg:-mt-14 max-lg:mb-6 max-lg:rounded-[1.5rem] max-lg:px-5 max-lg:py-7 sm:max-lg:-mt-16 sm:max-lg:px-9 sm:max-lg:py-10 lg:max-w-[32rem] lg:py-20">
             <p className="text-eyebrow tracking-[0.04em] text-brand-deep">
               {clinic.doctor.specialty} · {clinic.openedYear}년부터 진접에서
             </p>
             <span aria-hidden="true" className="mt-4 block h-px w-16 bg-metal" />
             <h1 id="hero-title" className="mt-5 text-hero lg:text-[clamp(2.25rem,1rem+2vw,2.875rem)]">
-              가족에게 권하지 않을 치료는
-              <br className="hidden sm:block" /> 환자분들에게 권하지 않습니다
+              {titleLines.map((line, i) => (
+                <span key={i}>
+                  {i > 0 && (
+                    <>
+                      <br className="hidden sm:block" />{' '}
+                    </>
+                  )}
+                  {line}
+                </span>
+              ))}
             </h1>
             <p className="mt-5 text-body text-ink-muted">
-              {clinic.doctor.specialty} {clinic.doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다.
+              {content.hero.lead}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button href={clinic.phoneHref} className="tabular">
@@ -98,9 +113,10 @@ function Hero() {
             <li className="flex items-center gap-3 border-t border-paper/15 py-4 sm:border-t-0 sm:pl-6 lg:px-6 lg:py-5">
               <Icon name="clock" size={22} className="shrink-0 text-paper/70" />
               <span className="tabular text-[0.9375rem] leading-snug">
-                평일 09:30 - 18:00
+                {hours.weekday}
                 <span className="block">
-                  토 09:30 - 13:00 · <strong className="font-semibold">목 · 일 휴진</strong>
+                  {hours.saturdayShort && `${hours.saturdayShort} · `}
+                  <strong className="font-semibold">{hours.closedDaysShort}</strong>
                 </span>
               </span>
             </li>
@@ -127,7 +143,7 @@ function Hero() {
 }
 
 /* ───────── 01 원장 소개 ───────── */
-function Doctor() {
+function Doctor({ content }: { content: SiteContent }) {
   const { doctor } = clinic;
   return (
     <section aria-labelledby="doctor-title" className="section-y border-y border-line bg-surface">
@@ -144,13 +160,13 @@ function Doctor() {
             title={'치과보철과 전문의가\n처음부터 끝까지 진료합니다'}
           />
           <blockquote className="mt-8 border-l-2 border-ink pl-5 text-[1.1875rem] leading-relaxed font-medium md:text-[1.3125rem]">
-            “{clinic.slogan}”
+            “{content.slogan}”
             <footer className="mt-3 text-[1rem] font-normal text-ink-muted">
               {doctor.title} {doctor.name}
             </footer>
           </blockquote>
           <ul className="mt-8 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {doctor.highlights.map((h) => (
+            {content.doctor.highlights.map((h) => (
               <li key={h} className="flex items-start gap-3 text-[1.0625rem]">
                 <span aria-hidden="true" className="mt-2.5 h-px w-4 shrink-0 bg-ink" />
                 {h}
@@ -188,13 +204,14 @@ function Concerns() {
 }
 
 /* ───────── 03 진료 원칙: 그래파이트 위 유리 카드 + 흐르는 외곽선 글자 ───────── */
-function Principles() {
+function Principles({ content }: { content: SiteContent }) {
   const band = 'PROSTHODONTICS · SINCE 2002 · 보철과 전문의 · ';
   return (
     <section aria-labelledby="principles-title" className="section-y relative overflow-hidden bg-brand text-paper">
       {/* 유리 카드 뒤에 비치는 은빛 빛 */}
-      <span aria-hidden="true" className="pointer-events-none absolute top-1/3 -left-40 size-[32rem] rounded-full bg-metal opacity-[0.18] blur-3xl" />
-      <span aria-hidden="true" className="pointer-events-none absolute -right-32 bottom-0 size-[28rem] rounded-full bg-metal opacity-[0.14] blur-3xl" />
+      <span aria-hidden="true" className="animate-drift pointer-events-none absolute top-1/4 -left-40 size-[34rem] rounded-full bg-metal opacity-[0.26] blur-3xl" />
+      <span aria-hidden="true" className="animate-drift pointer-events-none absolute -right-32 bottom-[-6rem] size-[30rem] rounded-full bg-metal opacity-[0.2] blur-3xl [animation-delay:-9s]" />
+      <span aria-hidden="true" className="pointer-events-none absolute top-[55%] left-1/2 hidden size-[18rem] -translate-x-1/2 rounded-full bg-metal-2 opacity-[0.12] blur-3xl md:block" />
       {/* 큰 외곽선 글자 (장식, 60초에 한 바퀴, 움직임 줄이기 설정이면 멈춤) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[58%] -translate-y-1/2 overflow-hidden select-none">
         <div className="animate-marquee flex w-max text-[5.5rem] leading-none font-extrabold tracking-[-0.02em] whitespace-nowrap text-outline opacity-60 md:text-[8rem] lg:text-[10.5rem]">
@@ -213,13 +230,16 @@ function Principles() {
           description="화려한 약속 대신, 2002년 개원 때부터 지켜 온 방식을 그대로 적었습니다."
         />
         <ol className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5 lg:mt-16">
-          {clinic.principles.map((p, i) => (
+          {content.principles.map((p, i) => (
             <li
               key={p.title}
-              className={`rounded-[1.5rem] border border-white/15 bg-white/[0.06] p-7 backdrop-blur-md md:p-8 lg:p-10 ${
+              className={`glass-dark group overflow-hidden rounded-[1.5rem] p-7 transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-white/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:p-8 lg:p-10 ${
                 ['', 'md:mt-16', 'md:mt-32'][i] ?? ''
               }`}
             >
+              {/* 유리 위쪽에 맺힌 은빛 빛줄기 */}
+              <span aria-hidden="true" className="absolute inset-x-8 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
+              <span aria-hidden="true" className="absolute -top-24 -right-24 -z-10 size-48 rounded-full bg-white/[0.07] blur-2xl transition-colors duration-300 group-hover:bg-white/[0.12]" />
               <span aria-hidden="true" className="tabular block text-[3rem] leading-none font-light tracking-[-0.04em] text-metal">
                 {String(i + 1).padStart(2, '0')}
               </span>
@@ -237,7 +257,7 @@ function Principles() {
 }
 
 /* ───────── 04 진료과목 ───────── */
-function Treatments() {
+function Treatments({ content }: { content: SiteContent }) {
   return (
     <section aria-labelledby="treatments-title" className="section-y">
       <Container>
@@ -267,7 +287,7 @@ function Treatments() {
                     {t.label}
                     <Icon name="arrow-right" size={20} className="shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-1" />
                   </span>
-                  <span className="mt-1 block text-[0.9375rem] text-ink-muted">{t.description}</span>
+                  <span className="mt-1 block text-[0.9375rem] text-ink-muted">{content.treatments[t.slug].description}</span>
                 </span>
               </Link>
             </li>
@@ -328,7 +348,8 @@ function Spaces() {
 }
 
 /* ───────── 06 진료시간 · 오시는 길 ───────── */
-function Visit() {
+function Visit({ content }: { content: SiteContent }) {
+  const hours = summarizeHours(content.hours);
   return (
     <section aria-labelledby="visit-title" className="section-y">
       <Container>
@@ -336,7 +357,7 @@ function Visit() {
           index="06"
           label="진료시간 · 오시는 길"
           id="visit-title"
-          title="목요일은 정기 휴진입니다"
+          title={hours.closedTitle}
           description={clinic.reservationNote}
         />
         <div className="mt-12 grid gap-6 lg:grid-cols-12 lg:gap-8">

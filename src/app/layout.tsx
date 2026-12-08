@@ -7,30 +7,48 @@ import { DEFAULT_THEME } from '@/data/themes';
 import SkipLink from '@/components/layout/SkipLink';
 import { ClosuresProvider } from '@/components/common/ClosuresProvider';
 import { fetchClosures } from '@/lib/closures';
+import { SiteContentProvider, type ClientContent } from '@/components/common/SiteContentProvider';
+import { getSiteContent } from '@/lib/site-content-server';
+import type { TreatmentSlug } from '@/data/clinic';
 import GridLines from '@/components/layout/GridLines';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import FloatingCTA from '@/components/layout/FloatingCTA';
 import NoticePopup from '@/components/layout/NoticePopup';
+import HideOnAdmin from '@/components/layout/HideOnAdmin';
 import ThemePreview from '@/components/layout/ThemePreview';
 import Analytics from '@/components/layout/Analytics';
 
-export const metadata: Metadata = {
-  title: {
-    default: `${clinic.name} | 남양주 진접 치과보철과 전문의`,
-    template: `%s | ${clinic.name}`,
-  },
-  description: `${clinic.openedYear}년 진접에 개원한 치과보철과 전문의 치과입니다. ${clinic.slogan}`,
-  keywords: ['진접 치과', '장현 치과', '남양주 치과', '보철과 전문의', '임플란트', '틀니', clinic.name],
-  openGraph: {
-    type: 'website',
-    locale: 'ko_KR',
-    siteName: clinic.name,
-    title: clinic.headline,
-    description: clinic.slogan,
-  },
-  formatDetection: { telephone: true, address: false, email: false },
-};
+/** 공유 미리보기·설명 문구는 원장님이 /admin 에서 고칠 수 있어요 */
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getSiteContent();
+  return {
+    // 공유 미리보기 이미지 주소를 절대경로로 만들 때 써요 (도메인을 연결하면 NEXT_PUBLIC_SITE_URL 만 바꾸면 돼요)
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://leedent.netlify.app'),
+    title: {
+      default: `${clinic.name} | 남양주 진접 치과보철과 전문의`,
+      template: `%s | ${clinic.name}`,
+    },
+    description: `${clinic.openedYear}년 진접에 개원한 치과보철과 전문의 치과입니다. ${content.slogan}`,
+    keywords: ['진접 치과', '장현 치과', '남양주 치과', '보철과 전문의', '임플란트', '틀니', clinic.name],
+    openGraph: {
+      type: 'website',
+      locale: 'ko_KR',
+      siteName: clinic.name,
+      // 카카오톡·문자 공유 미리보기
+      title: content.share.title,
+      description: content.share.description,
+      images: [{ url: '/images/og.jpg', width: 1200, height: 630, alt: '이종석치과의원 로비 사인월' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: content.share.title,
+      description: content.share.description,
+      images: ['/images/og.jpg'],
+    },
+    formatDetection: { telephone: true, address: false, email: false },
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -41,7 +59,14 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // 원장님이 /admin 에서 등록한 임시 휴진 (1분 캐시)
-  const closures = await fetchClosures();
+  const [closures, content] = await Promise.all([fetchClosures(), getSiteContent()]);
+  // 브라우저 쪽 컴포넌트에는 진료시간·짧은 설명만 내려보내요
+  const clientContent: ClientContent = {
+    hours: content.hours,
+    descriptions: Object.fromEntries(
+      Object.entries(content.treatments).map(([slug, t]) => [slug, t.description]),
+    ) as Record<TreatmentSlug, string>,
+  };
   return (
     <html
       lang="ko"
@@ -50,6 +75,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       suppressHydrationWarning
     >
       <body className="flex min-h-dvh flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <SiteContentProvider value={clientContent}>
         <ClosuresProvider closures={closures}>
         <SkipLink />
         <GridLines />
@@ -58,14 +84,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {children}
         </main>
         <Footer />
-        <FloatingCTA />
-        <NoticePopup />
+        <HideOnAdmin>
+          <FloatingCTA />
+          <NoticePopup />
+        </HideOnAdmin>
         {/* ?preview=1 일 때만 보이는 테마 선택기. 원장님이 테마를 고르면 이 줄을 지워요. */}
         <Suspense fallback={null}>
           <ThemePreview />
         </Suspense>
         <Analytics />
         </ClosuresProvider>
+        </SiteContentProvider>
       </body>
     </html>
   );
