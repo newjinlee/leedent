@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const content = await getSiteContent();
   return {
     // 공유 미리보기 이미지 주소를 절대경로로 만들 때 써요 (도메인을 연결하면 NEXT_PUBLIC_SITE_URL 만 바꾸면 돼요)
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://leedent.netlify.app'),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://leedent.co.kr'),
     title: {
       default: `${clinic.name} | 남양주 진접 치과보철과 전문의`,
       template: `%s | ${clinic.name}`,
