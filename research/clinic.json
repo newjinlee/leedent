@@ -1,0 +1,659 @@
+{
+  "name": "이종석치과의원",
+  "doctor": {
+    "name": "이종석",
+    "title": "대표원장",
+    "bio": {
+      "current": {
+        "source": "네이버 플레이스 정보 탭 (2026-12-08)",
+        "credentials": [
+          "치과보철과 전문의",
+          "대한치과보철학회 인정의"
+        ],
+        "education": [
+          "경희대학교 치과대학 치의학사",
+          "연세대학교 치과대학 치의학박사",
+          "고려대학교 의료원 치과보철과 인턴, 레지던트"
+        ],
+        "positions": [
+          "(현) 연세대학교 치과대학 외래교수",
+          "(현) 고려대학교 의과대학 치과학교실 외래교수",
+          "(현) 고려대학교 임상치의학연구소 외래교수"
+        ],
+        "societies": [
+          "대한치과보철학회 정회원",
+          "아시아임플란트학회 정회원",
+          "대한구강악안면임플란트학회 평생회원"
+        ]
+      },
+      "legacy2011": {
+        "source": "네이버 카페 '이샘의 치과이야기' (2011-08-07), 현재 유효성 미확인",
+        "items": [
+          "연세대학교 치과대학 치의학석사",
+          "남양주시치과의사회 부회장",
+          "육군 11기계화보병사단 군의관(대위)",
+          "국군 덕정병원 치과부장",
+          "대한심미치과학회 회원"
+        ]
+      }
+    },
+    "specialty": "치과보철과 전문의",
+    "strengths": [
+      "틀니",
+      "임플란트",
+      "일반 보철"
+    ]
+  },
+  "departments": [
+    "치과보철과",
+    "구강내과",
+    "구강악안면외과",
+    "소아치과",
+    "영상치의학과",
+    "예방치과",
+    "치과보존과",
+    "치주과"
+  ],
+  "phone": "031-572-0842",
+  "address": {
+    "road": "경기 남양주시 진접읍 장현천로 28 우경메디플라자 602호",
+    "jibun": "경기 남양주시 진접읍 장현리 350-1 우경메디플라자 602호",
+    "lat": 37.71917870124609,
+    "lng": 127.18385426866499,
+    "floor": "6층 602호"
+  },
+  "reservation": "전화 예약만 (네이버 예약·카카오톡 미운영)",
+  "hours": [
+    {
+      "day": "월",
+      "open": "09:30",
+      "close": "18:00",
+      "lunch": "13:00-14:00"
+    },
+    {
+      "day": "화",
+      "open": "09:30",
+      "close": "18:00",
+      "lunch": "13:00-14:00"
+    },
+    {
+      "day": "수",
+      "open": "09:30",
+      "close": "18:00",
+      "lunch": "13:00-14:00"
+    },
+    {
+      "day": "목",
+      "closed": true
+    },
+    {
+      "day": "금",
+      "open": "09:30",
+      "close": "18:00",
+      "lunch": "13:00-14:00"
+    },
+    {
+      "day": "토",
+      "open": "09:30",
+      "close": "13:00",
+      "lunch": null
+    },
+    {
+      "day": "일",
+      "closed": true
+    },
+    {
+      "day": "공휴일",
+      "closed": true
+    }
+  ],
+  "transit": {
+    "bus": {
+      "routes": [
+        "1",
+        "23",
+        "3-1"
+      ],
+      "stop": "진접농협"
+    },
+    "subway": "4호선 오남역 약 1.7km",
+    "car": "47번 국도 포천 방면 → 장현리 입구 삼거리 좌회전 → 장현초교 앞 사거리 우회전 → 우경메디플라자 6층"
+  },
+  "parking": {
+    "main": "지하 1층 기계식 주차장 무료 주차",
+    "large": "수입차·대형차는 농협 하나로마트 뒤편 장현교회 별관(공감과 공간) 주차장",
+    "source": "네이버 카페 이샘의 치과이야기 (2011년 무렵)",
+    "verified": "원내 주차 안내판으로 대체로 확인 (본 건물 / 장현교회 / 공감과 공간)",
+    "note": "무료 시간·차종 제한 모름 → 전화 문의 안내"
+  },
+  "prices": {
+    "source": "건강보험심사평가원 비급여 공개 (굿닥·모두닥 인용, 2026-11-29 기준)",
+    "items": [
+      {
+        "category": "보철",
+        "name": "임플란트(1치당) 골드 보철",
+        "price": 1700000
+      },
+      {
+        "category": "보철",
+        "name": "임플란트(1치당) 지르코니아 보철",
+        "price": 1200000
+      },
+      {
+        "category": "보철",
+        "name": "크라운 메탈",
+        "price": 350000
+      },
+      {
+        "category": "보철",
+        "name": "크라운 PFM",
+        "price": 400000
+      },
+      {
+        "category": "보철",
+        "name": "크라운 골드",
+        "price": 500000
+      },
+      {
+        "category": "보철",
+        "name": "크라운 올세라믹(엠프레스)",
+        "price": 500000
+      },
+      {
+        "category": "보철",
+        "name": "크라운 지르코니아",
+        "price": 500000
+      },
+      {
+        "category": "충전",
+        "name": "금 인레이",
+        "price": 400000
+      },
+      {
+        "category": "충전",
+        "name": "레진 인레이",
+        "price": 300000
+      },
+      {
+        "category": "충전",
+        "name": "세라믹 인레이",
+        "price": 300000
+      },
+      {
+        "category": "충전",
+        "name": "금 온레이",
+        "price": 600000
+      },
+      {
+        "category": "충전",
+        "name": "레진 충전 (우식 1면)",
+        "price": 100000
+      },
+      {
+        "category": "충전",
+        "name": "레진 충전 (우식 2면)",
+        "price": 100000
+      },
+      {
+        "category": "충전",
+        "name": "레진 충전 (치경부 마모)",
+        "price": 70000
+      },
+      {
+        "category": "충전",
+        "name": "레진 충전 (파절 등)",
+        "price": 150000
+      },
+      {
+        "category": "처치",
+        "name": "잇몸웃음교정술 (잇몸절제, 치아당)",
+        "price": 20000
+      },
+      {
+        "category": "제증명",
+        "name": "일반진단서",
+        "price": 10000
+      },
+      {
+        "category": "제증명",
+        "name": "상해진단서 (3주 미만)",
+        "price": 50000
+      },
+      {
+        "category": "제증명",
+        "name": "상해진단서 (3주 이상)",
+        "price": 100000
+      },
+      {
+        "category": "제증명",
+        "name": "진료확인서",
+        "price": 3000
+      }
+    ],
+    "publishOnWebsite": false
+  },
+  "images": [
+    "https://image-third.goodoc.co.kr/20211024_295/1635028212959bPXod_JPEG/2dku66PRauO0Nv04CfXX5hLa.jpg",
+    "https://image-third.goodoc.co.kr/20150831_236/1441006821322oTMbj_JPEG/SUBMIT_1317878936612_12047608.jpg",
+    "https://image-third.goodoc.co.kr/20150831_232/1441006821101bhXzw_JPEG/12047608_0.jpg",
+    "https://image-third.goodoc.co.kr/20150831_249/1441006821562IzPtq_JPEG/SUBMIT_1317878955139_12047608.jpg"
+  ],
+  "sources": [
+    "원내 사진 (유진님 직접 촬영, 2026-12)",
+    "네이버 플레이스 스크린샷 (research/assets/naver, 2026-12-08)",
+    "병원 진료시간 포스터 2종 (research/assets)",
+    "https://www.goodoc.co.kr/hospitals/48584",
+    "https://www.modoodoc.com/hospital/20841/",
+    "네이버 카페 '이샘의 치과이야기' 원장약력 공지 (2011-08-07, 스크린샷)",
+    "네이버 카페 '이샘의 치과이야기' 오시는 길·주차 글 (스크린샷)"
+  ],
+  "collectedAt": "2026-12-08",
+  "phones": [
+    "031-572-0842",
+    "0507-1363-0842"
+  ],
+  "brand": {
+    "slogan": "가족에게 권하지 않을 치료는 환자분들에게 권하지 않습니다.",
+    "headline": "치과보철과 전문의 이종석치과",
+    "logo": "이종석 + 한 입 베어 문 검은 사과(잎) + 치과 워드마크 (원본 파일 요청 필요)",
+    "colors": {
+      "primary": "#E6A32E",
+      "gold": "#E4C471",
+      "text": "#000000",
+      "surface": "#EDEDED",
+      "accent": "#C34A41"
+    },
+    "posters": [
+      "assets/poster-hours-gray.jpg",
+      "assets/poster-hours-amber.pdf"
+    ],
+    "logoVariants": {
+      "poster": "검정 사과",
+      "entranceSign": "금색 사과",
+      "receptionWall": "은색(크롬) 사과"
+    },
+    "interior": [
+      "우드톤 블라인드",
+      "화이트 벽·수납장",
+      "블랙 카운터",
+      "블루 유닛체어",
+      "원형 도트 패턴 유리 시트지"
+    ],
+    "theme": {
+      "default": "mustard",
+      "decidedAt": "2026-12-08",
+      "preview": {
+        "enabledBy": "?preview=1 쿼리일 때만 테마 스위처 노출",
+        "storage": "localStorage",
+        "afterDecision": "원장님이 고른 테마를 기본값으로 고정하고 스위처 제거"
+      },
+      "themes": {
+        "mustard": {
+          "label": "A. 머스터드 (기본)",
+          "brand": "#E6A32E",
+          "brandDeep": "#8A5D0C",
+          "onBrand": "#1A1A1A",
+          "ink": "#1A1A1A",
+          "paper": "#FAF7F0",
+          "origin": "진료시간 포스터"
+        },
+        "wood": {
+          "label": "B. 우드·차콜",
+          "brand": "#2B2B2B",
+          "brandDeep": "#87592A",
+          "onBrand": "#F6F2EC",
+          "ink": "#2B2B2B",
+          "paper": "#F6F2EC",
+          "origin": "진료실 우드 블라인드 인테리어"
+        },
+        "blue": {
+          "label": "C. 블루",
+          "brand": "#1F4E8C",
+          "brandDeep": "#1F4E8C",
+          "onBrand": "#FFFFFF",
+          "ink": "#14243A",
+          "paper": "#F3F7FB",
+          "origin": "파란 유닛체어"
+        },
+        "gold": {
+          "label": "D. 블랙 & 골드",
+          "brand": "#C9A24B",
+          "brandDeep": "#7F5F17",
+          "onBrand": "#111111",
+          "ink": "#111111",
+          "paper": "#FFFFFF",
+          "origin": "입구 간판 (검정 바탕 + 금색 사과)"
+        }
+      },
+      "rules": [
+        "머스터드·골드 버튼 위 글씨는 검정(onBrand), 차콜·블루 버튼 위 글씨는 밝은색",
+        "흰 배경 위 작은 강조 텍스트는 brandDeep 사용 (머스터드 #E6A32E 위 흰 글씨는 대비 약 2:1로 금지)"
+      ],
+      "note": "brandDeep는 구현 때 4.5:1 대비를 맞추려고 더 진하게 조정함. 최종 값은 src/app/globals.css 기준"
+    },
+    "typography": {
+      "decidedAt": "2026-12-08",
+      "fonts": {
+        "sans": "Pretendard Variable (next/font/local, weight 45-920)",
+        "serif": "Noto Serif KR 500·700 (@fontsource/noto-serif-kr 자체 호스팅) — 슬로건·원장 인사말에만"
+      },
+      "weightsUsed": {
+        "400": "본문, 캡션",
+        "500": "메뉴, 명조 슬로건",
+        "600": "버튼, 카드 제목, 라벨, 본문 강조",
+        "700": "히어로, 섹션 제목, 진료시간·전화번호",
+        "800": "강점 숫자에만"
+      },
+      "weightsAvoid": "100~300 (얇은 굵기는 중장년 환자에게 잘 안 읽힘), 900",
+      "rules": [
+        "한 화면에 굵기 3단계 이상 섞지 않기 (예: 700 제목 / 600 라벨 / 400 본문)",
+        "본문은 일반 사이트보다 크게 17~18px",
+        "진료시간·전화번호는 tabular-nums로 숫자 폭 맞추기",
+        "명조는 슬로건과 원장 인사말 외에는 쓰지 않기",
+        "Pretendard는 한글 자간이 넓어 보여서 제목일수록 자간을 더 좁게"
+      ],
+      "scale": [
+        {
+          "role": "hero",
+          "use": "메인 히어로 제목",
+          "font": "sans",
+          "weight": 700,
+          "size": "40px / 모바일 30px",
+          "lineHeight": 1.3,
+          "tracking": "-0.03em"
+        },
+        {
+          "role": "slogan",
+          "use": "슬로건, 원장 인사말 첫 문장",
+          "font": "serif",
+          "weight": 500,
+          "size": "28px / 모바일 22px",
+          "lineHeight": 1.5,
+          "tracking": "-0.02em"
+        },
+        {
+          "role": "stat",
+          "use": "강점 숫자 (2002, 1대 등)",
+          "font": "sans",
+          "weight": 800,
+          "size": "44px / 모바일 34px",
+          "lineHeight": 1.1,
+          "tracking": "-0.03em",
+          "numeric": "tabular-nums"
+        },
+        {
+          "role": "h2",
+          "use": "섹션 제목",
+          "font": "sans",
+          "weight": 700,
+          "size": "30px / 모바일 24px",
+          "lineHeight": 1.35,
+          "tracking": "-0.025em"
+        },
+        {
+          "role": "h3",
+          "use": "카드·진료과목 제목",
+          "font": "sans",
+          "weight": 600,
+          "size": "21px / 모바일 19px",
+          "lineHeight": 1.4,
+          "tracking": "-0.02em"
+        },
+        {
+          "role": "eyebrow",
+          "use": "섹션 위 작은 라벨 (예: 치과보철과 전문의)",
+          "font": "sans",
+          "weight": 600,
+          "size": "14px",
+          "lineHeight": 1.4,
+          "tracking": "0",
+          "color": "brand-deep"
+        },
+        {
+          "role": "body",
+          "use": "본문",
+          "font": "sans",
+          "weight": 400,
+          "size": "18px / 모바일 17px",
+          "lineHeight": 1.75,
+          "tracking": "-0.01em"
+        },
+        {
+          "role": "bodyStrong",
+          "use": "본문 속 강조",
+          "font": "sans",
+          "weight": 600,
+          "size": "본문과 동일"
+        },
+        {
+          "role": "info",
+          "use": "진료시간, 전화번호, 주소",
+          "font": "sans",
+          "weight": 700,
+          "size": "20px / 모바일 18px",
+          "lineHeight": 1.5,
+          "numeric": "tabular-nums"
+        },
+        {
+          "role": "nav",
+          "use": "GNB 메뉴",
+          "font": "sans",
+          "weight": 500,
+          "size": "17px",
+          "tracking": "-0.01em"
+        },
+        {
+          "role": "button",
+          "use": "버튼",
+          "font": "sans",
+          "weight": 600,
+          "size": "17px / 모바일 16px",
+          "tracking": "-0.01em"
+        },
+        {
+          "role": "caption",
+          "use": "표 주석, 출처, 푸터",
+          "font": "sans",
+          "weight": 400,
+          "size": "14px",
+          "lineHeight": 1.6,
+          "color": "ink 70%"
+        }
+      ]
+    }
+  },
+  "building": {
+    "name": "우경메디플라자 (자료에 따라 우경메디프라자)",
+    "checkedAt": "2026-12-08",
+    "floors": [
+      {
+        "floor": "1F",
+        "old": "대형 약국",
+        "now": "우리은행 자동화점, 상점들 (약국 미확인)",
+        "status": "unverified"
+      },
+      {
+        "floor": "2-3F",
+        "old": null,
+        "now": "예사랑요양원, 벤엘요양원 (로드뷰)",
+        "status": "new"
+      },
+      {
+        "floor": "3F",
+        "old": "보람정형외과",
+        "now": "보람정형외과의원",
+        "status": "confirmed"
+      },
+      {
+        "floor": "4F",
+        "old": "장현한의원",
+        "now": "장현한의원",
+        "status": "confirmed"
+      },
+      {
+        "floor": "5F",
+        "old": "홍순철 소아과, 서울 산부인과, 서울 이비인후과",
+        "now": "홍순철소아청소년과의원 503호, 서울산부인과 (이비인후과 미확인)",
+        "status": "partial"
+      },
+      {
+        "floor": "6F",
+        "old": "이종석보철과치과, 오라클 피부과",
+        "now": "이종석치과의원 602호, 오라클피부과의원 601호",
+        "status": "confirmed"
+      },
+      {
+        "floor": "7F",
+        "old": "하나 안과",
+        "now": "삼성하나안과의원 702호, 진접정신건강의학과의원 701호",
+        "status": "changed"
+      },
+      {
+        "floor": "8F",
+        "old": null,
+        "now": "The서울아산내과의원 802호",
+        "status": "new"
+      },
+      {
+        "floor": "9F",
+        "old": "노인전문요양원",
+        "now": null,
+        "status": "unverified"
+      }
+    ],
+    "recommendation": "사이트에는 층별 안내를 넣지 않고 6층 602호와 주차 안내만 표기"
+  },
+  "openedYear": 2002,
+  "sns": {
+    "naverCafe": "http://cafe.naver.com/leedent2875"
+  },
+  "facilities": [
+    "예약",
+    "남/녀 화장실 구분",
+    "주차 가능"
+  ],
+  "equipment": [
+    {
+      "name": "콘빔CT",
+      "count": 1,
+      "model": "Point 3D Combi 500S (포인트닉스, 원내 포스터로 확인)",
+      "source": "건강보험심사평가원 특수진료장비 (네이버 플레이스 홈 탭)",
+      "verified": true
+    },
+    {
+      "name": "유닛체어",
+      "count": "약 5대 (확인 필요)",
+      "models": [
+        "NEO M3",
+        "Dentium"
+      ],
+      "source": "원내 사진"
+    }
+  ],
+  "reviews": {
+    "naver": {
+      "source": "네이버 플레이스 스크린샷 (일부)",
+      "items": [
+        {
+          "date": "2025-07-21",
+          "visit": 5,
+          "text": null
+        },
+        {
+          "date": "2025-03-14",
+          "visit": 2,
+          "text": "너무나도 친절한 선생님들과 좋은 진료 ㅠㅠ 감사합니다. 고맙습니다. 건강하세요. 사랑합니다. 내돈내산 병원."
+        },
+        {
+          "date": "2024-11-25",
+          "visit": 1,
+          "text": "사랑니 때문에 방문했는데 친절하게 잘 치료해주셨어요"
+        },
+        {
+          "date": "2024-10-25",
+          "visit": 1,
+          "text": "늘 이용하는 치과입니다. 의사선생님 간호사 선생님 모두 친절하시고 치료 진료 모두 감사합니다. 고마운동네병원 입니다."
+        },
+        {
+          "date": "2024-09-04",
+          "visit": 3,
+          "text": "친절하셔서 기분이 좋아요 실력은 두 말하면 입 아프죠"
+        },
+        {
+          "date": "2024-08-05",
+          "visit": 2,
+          "text": "성인 되어도 치과 치료에 대한 두려움이 많았는데 원장님과 치위생선생님들의 친절과 실력으로 통증 없이 받고 왔습니다~"
+        },
+        {
+          "date": "2024-06-28",
+          "visit": 1,
+          "text": "넘 좋아요"
+        },
+        {
+          "date": "2023-11-01",
+          "visit": 1,
+          "text": "안아프게 잘 해주셨어요~ 감사합니다",
+          "reply": {
+            "date": "2023-12-29",
+            "text": "제가 감사드립니다. 안아프셨다니 다행이구요."
+          }
+        },
+        {
+          "date": "2023-10-05",
+          "visit": 4,
+          "text": "좋아요"
+        },
+        {
+          "date": "2023-09-16",
+          "visit": 7,
+          "text": "좋아요"
+        }
+      ]
+    },
+    "keywords": [
+      "친절",
+      "통증 적음",
+      "재방문·단골",
+      "대기 짧음"
+    ],
+    "note": "의료법상 치료 후기의 광고 게재 제한. 내부 참고용"
+  },
+  "specialists": [
+    {
+      "department": "치과보철과",
+      "count": 1
+    }
+  ],
+  "nameEn": "Dr. Lee's Dental Clinic",
+  "hoursNote": "토요일 13:00 종료 확정 (2026-12-08 원장님 확인). 원내 안내판(13:30), 포스터·플랫폼(14:00)은 수정 필요",
+  "photos": [
+    "assets/photos/reception.jpg",
+    "assets/photos/treatment-room-1.jpg",
+    "assets/photos/treatment-room-2.jpg",
+    "assets/photos/treatment-room-wide.jpg",
+    "assets/photos/unit-chair-neo-m3.jpg"
+  ],
+  "exteriorPhotos": {
+    "temporary": "assets/photos/reference-only/exterior-edited-sign.png",
+    "note": "로드뷰 편집본 임시 사용. 이후 직접 촬영본으로 교체 권장"
+  },
+  "business": {
+    "registrationNumber": "132-90-79727",
+    "representative": "이종석"
+  },
+  "insurance": {
+    "checkedAt": "2026-12-08",
+    "implant": {
+      "age": "만 65세 이상",
+      "condition": "부분 무치악 (2027-01부터 완전 무치악 포함 예정)",
+      "count": "평생 2개",
+      "copay": "30% (의료급여·차상위 10~20%)"
+    },
+    "denture": {
+      "age": "만 65세 이상",
+      "types": "완전틀니(레진상·금속상), 클라스프 부분틀니",
+      "cycle": "상·하악 각 7년 1회",
+      "copay": "30%"
+    }
+  }
+}

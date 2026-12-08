@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// 이종석치과 휴진 관리 보안 규칙
+// Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭에 이 내용을 그대로 붙여 넣고 '게시'를 눌러요.
+// 관리자(저장·삭제 가능) 이메일: 원장님 계정. 바꾸려면 아래 목록을 고치고 콘솔에서 다시 게시해요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['hapfam2@naver.com'];
+    }
+
+    function validClosure() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['start', 'end', 'reason', 'note', 'createdAt', 'updatedBy'])
+        && d.start is string && d.start.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.end is string && d.end.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.end >= d.start
+        && d.reason is string && d.reason.size() > 0 && d.reason.size() <= 30
+        && (!('note' in d) || (d.note is string && d.note.size() <= 200));
+    }
+
+    // 휴진 목록: 누구나 읽기 (사이트에 보여줘야 하니까), 쓰기·삭제는 원장님만
+    match /closures/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validClosure();
+      allow delete: if isAdmin();
+    }
+
+    // 그 밖의 모든 데이터는 막아요
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

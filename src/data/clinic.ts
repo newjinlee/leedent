@@ -1,0 +1,157 @@
+/**
+ * 병원 기본 정보. 전화번호·진료시간·주소가 바뀌면 이 파일만 고치면 돼요.
+ * 출처와 확인 상태는 research/clinic-info.md 참고.
+ */
+
+export type DayHours =
+  | { day: string; closed: true; note?: string }
+  | { day: string; closed?: false; open: string; close: string; lunch?: string };
+
+export const clinic = {
+  name: '이종석치과의원',
+  shortName: '이종석치과',
+  nameEn: "Dr. Lee's Dental Clinic",
+  slogan: '가족에게 권하지 않을 치료는 환자분들에게 권하지 않습니다.',
+  headline: '치과보철과 전문의 이종석치과',
+  openedYear: 2002,
+  doctor: {
+    name: '이종석',
+    title: '대표원장',
+    specialty: '치과보철과 전문의',
+    /**
+     * 약력: 네이버 플레이스 '정보' 탭 기준 (2026-12-08 확인, research/clinic-info.md)
+     * 원장님 확인 전이라 reviewed: false. 2011년 카페 글에만 있는 항목은 넣지 않았어요.
+     */
+    reviewed: false,
+    highlights: ['치과보철과 전문의', '대한치과보철학회 인정의', '연세대학교 치과대학 치의학박사', '연세대학교 치과대학 외래교수'],
+    career: [
+      { group: '자격', items: ['치과보철과 전문의', '대한치과보철학회 인정의'] },
+      {
+        group: '학력 · 수련',
+        items: ['경희대학교 치과대학 치의학사', '연세대학교 치과대학 치의학박사', '고려대학교 의료원 치과보철과 인턴 · 레지던트'],
+      },
+      {
+        group: '현직',
+        items: [
+          '연세대학교 치과대학 외래교수',
+          '고려대학교 의과대학 치과학교실 외래교수',
+          '고려대학교 임상치의학연구소 외래교수',
+        ],
+      },
+      {
+        group: '학회',
+        items: ['대한치과보철학회 정회원', '아시아임플란트학회 정회원', '대한구강악안면임플란트학회 평생회원'],
+      },
+    ],
+  },
+  phone: '031-572-0842',
+  phoneHref: 'tel:0315720842',
+  address: {
+    road: '경기 남양주시 진접읍 장현천로 28 우경메디플라자 6층 602호',
+    short: '남양주 진접읍 장현천로 28, 6층',
+    jibun: '경기 남양주시 진접읍 장현리 350-1 우경메디플라자 602호',
+    lat: 37.71917870124609,
+    lng: 127.18385426866499,
+  },
+  hours: [
+    { day: '월', open: '09:30', close: '18:00', lunch: '13:00 - 14:00' },
+    { day: '화', open: '09:30', close: '18:00', lunch: '13:00 - 14:00' },
+    { day: '수', open: '09:30', close: '18:00', lunch: '13:00 - 14:00' },
+    { day: '목', closed: true, note: '정기 휴진' },
+    { day: '금', open: '09:30', close: '18:00', lunch: '13:00 - 14:00' },
+    { day: '토', open: '09:30', close: '13:00' },
+    { day: '일·공휴일', closed: true },
+  ] satisfies DayHours[],
+  hoursSummary: {
+    weekday: '평일 09:30 - 18:00',
+    saturday: '토요일 09:30 - 13:00',
+    lunch: '점심 13:00 - 14:00',
+    closed: '목요일 · 일요일 · 공휴일 휴진',
+  },
+  reservationNote: '예약제로 진료합니다. 내원 전 전화로 예약해 주세요.',
+  /** 진료 원칙: 슬로건을 풀어 쓴 약속 (원장님 검수 필요) */
+  principles: [
+    {
+      title: '처음부터 끝까지 원장이 직접',
+      body: '상담과 진단, 치료, 마무리 조정까지 치과보철과 전문의 원장이 직접 진료합니다.',
+    },
+    {
+      title: '필요한 치료만 설명합니다',
+      body: '검사 결과를 보여 드리고, 지금 하지 않아도 되는 치료는 그렇다고 말씀드립니다.',
+    },
+    {
+      title: '같은 자리에서 오래',
+      body: '2002년부터 진접에서 진료해 왔습니다. 치료가 끝난 뒤에도 계속 보아 드립니다.',
+    },
+  ],
+  // TODO: 기계식 주차장 무료 시간·차종 제한 확인 전이라 '전화 문의'로 안내
+  parking: [
+    '건물 지하 1층 기계식 주차장 무료 주차',
+    '수입차·대형차는 농협 하나로마트 뒤편 장현교회 별관(공감과 공간) 주차장 이용',
+    '무료 주차 시간과 차종 제한은 전화로 문의해 주세요',
+  ],
+  transit: {
+    bus: '1, 23, 3-1번 버스 → 진접농협 정류장 하차',
+    subway: '4호선 오남역에서 약 1.7km',
+  },
+  // 예약은 전화로만 받아요 (네이버 예약 미운영)
+  links: {
+    naverPlace: 'https://naver.me/xdMN8J6P',
+    naverCafe: 'https://cafe.naver.com/leedent2875',
+    kakaoMapTo:
+      'https://map.kakao.com/link/to/이종석치과의원,37.71917870124609,127.18385426866499',
+    kakaoMap:
+      'https://map.kakao.com/link/map/이종석치과의원,37.71917870124609,127.18385426866499',
+  },
+  /** 원내 사진 (직접 촬영, research/assets/photos) */
+  spaces: [
+    { src: '/images/space/room-wide.jpg', alt: '창가를 따라 유닛체어가 나란히 놓인 진료실', caption: '진료실', w: 1600, h: 901 },
+    { src: '/images/space/unit-chair.jpg', alt: '파란 시트의 유닛체어와 진료 장비', caption: '유닛체어', w: 1600, h: 1200 },
+    { src: '/images/space/reception.jpg', alt: '보철과 전문의 이종석치과 사인월이 보이는 접수대', caption: '접수 · 대기', w: 1600, h: 1200 },
+    { src: '/images/space/room-1.jpg', alt: '우드 블라인드가 있는 진료실 내부', caption: '진료실', w: 1600, h: 901 },
+    { src: '/images/space/room-2.jpg', alt: '진료실 안쪽에서 본 유닛체어', caption: '진료실', w: 1600, h: 901 },
+  ],
+  business: {
+    representative: '이종석',
+    registrationNumber: '132-90-79727',
+  },
+} as const;
+
+export type NavItem = {
+  label: string;
+  href: string;
+  children?: { label: string; href: string; description?: string }[];
+};
+
+export const treatments = [
+  { slug: 'prosthodontics', label: '보철', description: '크라운 · 인레이 · 올세라믹' },
+  { slug: 'implant', label: '임플란트', description: '콘빔CT 정밀 진단' },
+  { slug: 'denture', label: '틀니', description: '전체 · 부분 틀니' },
+  { slug: 'general', label: '일반 진료', description: '충치 · 신경치료' },
+  { slug: 'gum', label: '잇몸 치료', description: '스케일링 · 잇몸 관리' },
+  { slug: 'extraction', label: '사랑니 · 발치', description: '매복 사랑니 · 일반 발치' },
+] as const;
+
+export type TreatmentSlug = (typeof treatments)[number]['slug'];
+
+export const navigation: NavItem[] = [
+  {
+    label: '병원 소개',
+    href: '/about/doctor',
+    children: [
+      { label: '원장 소개', href: '/about/doctor', description: '치과보철과 전문의' },
+      { label: '둘러보기 · 장비', href: '/about/gallery', description: '진료실과 콘빔CT' },
+    ],
+  },
+  {
+    label: '진료과목',
+    href: '/treatments',
+    children: treatments.map((t) => ({
+      label: t.label,
+      href: `/treatments/${t.slug}`,
+      description: t.description,
+    })),
+  },
+  { label: '진료 안내', href: '/guide' },
+  { label: '오시는 길', href: '/location' },
+];
