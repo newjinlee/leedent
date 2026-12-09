@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
-/* ───────── 테마 (로비 사인월 실버 · 원장님 비교용 3종) ─────────
+/* ───────── 테마 (현재 기본: 로비 사인월 실버 + 원장님 비교용 10종) ─────────
+   후보 색은 컬러 아이덴티티 보드와 같아요. Primary=brand, Secondary=brand-soft·metal, Background=paper,
+   Surface=surface, Text=ink, Sub Text=ink-muted, Accent=버튼(--c-btn-*)·brand-deep
    컴포넌트는 bg-brand, text-ink 같은 이름만 써요. 색 값은 여기서만 바꿔요.
    - brand: 주요 버튼·진료 원칙·푸터의 짙은 면 (그래파이트)
    - brand-deep: 밝은 배경 위 작은 강조 글씨 (모든 테마 6.4:1 이상)
@@ -23,38 +25,224 @@
   --c-metal-4: #e9ecef;
 }
 
-[data-theme='platinum'] {
-  --c-brand: #252320;
-  --c-brand-hover: #3b3833;
-  --c-brand-deep: #545049;
-  --c-brand-soft: #e9e6e1;
+/* 블랙 & 화이트 (미색 · 검정 · 베이지) · Modern Minimal — 뼈처럼 따뜻한 오프화이트와 그래파이트. 색을 빼서 공간과 글자로 말하는 절제된 미니멀 */
+[data-theme='bone'] {
+  --c-brand: #25272b;
+  --c-brand-hover: #3a3d42;
+  --c-brand-deep: #4b4a46;
+  --c-brand-soft: #ebe7e0;
   --c-on-brand: #ffffff;
-  --c-ink: #1c1b19;
-  --c-ink-muted: #5a5650;
-  --c-paper: #f4f3f0;
-  --c-surface: #ffffff;
-  --c-line: #e0ddd7;
-  --c-metal-1: #f8f7f4;
-  --c-metal-2: #d3cec6;
-  --c-metal-3: #a39d93;
-  --c-metal-4: #ece9e4;
+  --c-ink: #1d1f22;
+  --c-ink-muted: #5e5d59;
+  --c-paper: #f3f1ec;
+  --c-surface: #fbfaf7;
+  --c-line: #dfdbd3;
+  --c-metal-1: #fbfaf7;
+  --c-metal-2: #d8d3ca;
+  --c-metal-3: #a8a39a;
+  --c-metal-4: #efece6;
+  --c-btn-bg: #25272b;
+  --c-btn-bg-hover: #3a3d42;
+  --c-btn-fg: #ffffff;
 }
 
-[data-theme='steel'] {
-  --c-brand: #24364d;
-  --c-brand-hover: #31486a;
-  --c-brand-deep: #2e4a6b;
-  --c-brand-soft: #e3e8ee;
+/* 와인 (아이보리 · 와인 · 베이지) · Luxury Classic — 아이보리 위 깊은 옥스블러드. 금색 없이도 클래식하고 무게감 있는 프리미엄 */
+[data-theme='oxblood'] {
+  --c-brand: #3a2024;
+  --c-brand-hover: #4e2c31;
+  --c-brand-deep: #7a2d33;
+  --c-brand-soft: #efe5d9;
   --c-on-brand: #ffffff;
-  --c-ink: #151a21;
-  --c-ink-muted: #525b67;
-  --c-paper: #f2f4f7;
+  --c-ink: #261b1c;
+  --c-ink-muted: #6b5a56;
+  --c-paper: #f6f1e9;
+  --c-surface: #fdfaf5;
+  --c-line: #e7dccf;
+  --c-metal-1: #fdfaf5;
+  --c-metal-2: #e6d8c8;
+  --c-metal-3: #b9a08c;
+  --c-metal-4: #f2eadf;
+  --c-btn-bg: #7a2d33;
+  --c-btn-bg-hover: #66262b;
+  --c-btn-fg: #ffffff;
+}
+
+/* 벽돌색 (베이지 · 갈색 · 벽돌색) · Warm Natural — 귀리빛 바탕에 월넛과 테라코타. 손으로 빚은 도자기처럼 따뜻하고 편안한 내추럴 */
+[data-theme='terracotta'] {
+  --c-brand: #3b2f26;
+  --c-brand-hover: #51413a;
+  --c-brand-deep: #8e4126;
+  --c-brand-soft: #ebdfd0;
+  --c-on-brand: #ffffff;
+  --c-ink: #2a211b;
+  --c-ink-muted: #685a4f;
+  --c-paper: #f2ebe1;
+  --c-surface: #fbf8f3;
+  --c-line: #e3d8ca;
+  --c-metal-1: #fbf8f3;
+  --c-metal-2: #e4d3be;
+  --c-metal-3: #c29a7c;
+  --c-metal-4: #efe6da;
+  --c-btn-bg: #a24c2d;
+  --c-btn-bg-hover: #884026;
+  --c-btn-fg: #ffffff;
+}
+
+/* 검정 & 빨강 (미색 · 검정 · 주홍) · Contemporary Editorial — 신문지빛 종이·짙은 잉크·버밀리언 한 점. 잡지 지면처럼 대비가 강하고 감각적인 에디토리얼 */
+[data-theme='editorial'] {
+  --c-brand: #141414;
+  --c-brand-hover: #2b2b2b;
+  --c-brand-deep: #a8321c;
+  --c-brand-soft: #e9e6df;
+  --c-on-brand: #ffffff;
+  --c-ink: #141414;
+  --c-ink-muted: #55534e;
+  --c-paper: #f1efe9;
   --c-surface: #ffffff;
-  --c-line: #d8dee5;
-  --c-metal-1: #f6f8fa;
-  --c-metal-2: #c5cdd6;
-  --c-metal-3: #8f9aa7;
-  --c-metal-4: #e6eaef;
+  --c-line: #dcd8cf;
+  --c-metal-1: #ffffff;
+  --c-metal-2: #e2ded5;
+  --c-metal-3: #9c978d;
+  --c-metal-4: #eeebe5;
+  --c-btn-bg: #c23b22;
+  --c-btn-bg-hover: #a3321d;
+  --c-btn-fg: #ffffff;
+}
+
+/* 연분홍 (연분홍 · 진한 자주 · 회보라) · Soft Premium — 회분홍빛 바탕과 플럼 차콜, 톤 다운된 모브. 부드럽지만 달지 않은 소프트 프리미엄 */
+[data-theme='mauve'] {
+  --c-brand: #3a2f39;
+  --c-brand-hover: #4f4250;
+  --c-brand-deep: #734759;
+  --c-brand-soft: #efe5e5;
+  --c-on-brand: #ffffff;
+  --c-ink: #272029;
+  --c-ink-muted: #685c66;
+  --c-paper: #f6f1f0;
+  --c-surface: #fdfafa;
+  --c-line: #e8dcdc;
+  --c-metal-1: #fdfafa;
+  --c-metal-2: #e4d4d6;
+  --c-metal-3: #b69ca5;
+  --c-metal-4: #f2e9e9;
+  --c-btn-bg: #7d4e60;
+  --c-btn-bg-hover: #694251;
+  --c-btn-fg: #ffffff;
+}
+
+/* 회색 & 올리브 (회색 · 진회색 · 올리브) · Architectural Modern — 노출 콘크리트 회색과 차콜, 올리브 한 줄. 재료감과 구조가 드러나는 건축적 모던 */
+[data-theme='concrete'] {
+  --c-brand: #2b2d2a;
+  --c-brand-hover: #40433e;
+  --c-brand-deep: #4d5a33;
+  --c-brand-soft: #dcdbd4;
+  --c-on-brand: #ffffff;
+  --c-ink: #1e1f1d;
+  --c-ink-muted: #565751;
+  --c-paper: #e8e7e2;
+  --c-surface: #f6f5f1;
+  --c-line: #d4d3cb;
+  --c-metal-1: #f6f5f1;
+  --c-metal-2: #c8c7bd;
+  --c-metal-3: #8f8f84;
+  --c-metal-4: #e2e1db;
+  --c-btn-bg: #56653a;
+  --c-btn-bg-hover: #485531;
+  --c-btn-fg: #ffffff;
+}
+
+/* 청록 (연한 회청색 · 진청록 · 청록) · Refined Clinical — 도자기처럼 맑은 회청색과 깊은 시안. 흔한 파랑 대신 청결함을 차분하게 표현한 의료 전문 스타일 */
+[data-theme='porcelain'] {
+  --c-brand: #17313a;
+  --c-brand-hover: #244550;
+  --c-brand-deep: #1d6b72;
+  --c-brand-soft: #e0ebeb;
+  --c-on-brand: #ffffff;
+  --c-ink: #13252b;
+  --c-ink-muted: #4e6268;
+  --c-paper: #eef3f3;
+  --c-surface: #fbfdfd;
+  --c-line: #d9e3e3;
+  --c-metal-1: #fbfdfd;
+  --c-metal-2: #cfe0e1;
+  --c-metal-3: #8fb3b6;
+  --c-metal-4: #e6eeee;
+  --c-btn-bg: #1d6b72;
+  --c-btn-bg-hover: #185a60;
+  --c-btn-fg: #ffffff;
+}
+
+/* 쑥색 & 파랑 (연한 쑥색 · 진녹색 · 파랑) · Art & Culture — 전시장 벽 같은 세이지 그레이와 포레스트 잉크, 코발트 한 점. 미술관처럼 감각적인 브랜드 */
+[data-theme='gallery'] {
+  --c-brand: #23302a;
+  --c-brand-hover: #35443c;
+  --c-brand-deep: #2e48c7;
+  --c-brand-soft: #dfe4d8;
+  --c-on-brand: #ffffff;
+  --c-ink: #1c241f;
+  --c-ink-muted: #545e57;
+  --c-paper: #eaede5;
+  --c-surface: #f8f9f5;
+  --c-line: #d6dccd;
+  --c-metal-1: #f8f9f5;
+  --c-metal-2: #cdd6c4;
+  --c-metal-3: #94a08a;
+  --c-metal-4: #e4e8de;
+  --c-btn-bg: #2e48c7;
+  --c-btn-bg-hover: #273ca7;
+  --c-btn-fg: #ffffff;
+}
+
+/* 베이지 & 갈색 (베이지 · 진갈색 · 모카) · Timeless Elegant — 토프 아이보리·에스프레소·모카. 유행을 타지 않는 호텔 라운지 같은 우아함 */
+[data-theme='champagne'] {
+  --c-brand: #3d3630;
+  --c-brand-hover: #524940;
+  --c-brand-deep: #6b5646;
+  --c-brand-soft: #e8e0d6;
+  --c-on-brand: #ffffff;
+  --c-ink: #29241f;
+  --c-ink-muted: #6a6058;
+  --c-paper: #f1ece5;
+  --c-surface: #faf7f3;
+  --c-line: #e0d7cc;
+  --c-metal-1: #faf7f3;
+  --c-metal-2: #dcd0c2;
+  --c-metal-3: #b3a08d;
+  --c-metal-4: #eee8e0;
+  --c-btn-bg: #6b5646;
+  --c-btn-bg-hover: #5a483b;
+  --c-btn-fg: #ffffff;
+}
+
+/* 진녹색 & 주황 (연회색 · 진녹색 · 주황) · Bold Contemporary — 짙은 페트롤 그린과 감(퍼시먼) 주황. 과감하지만 채도를 눌러 세련된 현대적 대비 */
+[data-theme='petrol'] {
+  --c-brand: #0f3a3e;
+  --c-brand-hover: #1b5156;
+  --c-brand-deep: #a8421f;
+  --c-brand-soft: #e0e8e6;
+  --c-on-brand: #ffffff;
+  --c-ink: #10272a;
+  --c-ink-muted: #4b5f61;
+  --c-paper: #eef1ef;
+  --c-surface: #ffffff;
+  --c-line: #d6dfdd;
+  --c-metal-1: #ffffff;
+  --c-metal-2: #cddcdb;
+  --c-metal-3: #7fa0a1;
+  --c-metal-4: #e6eceb;
+  --c-btn-bg: #c24e26;
+  --c-btn-bg-hover: #a34220;
+  --c-btn-fg: #ffffff;
+}
+
+/* 주요 버튼 색 (테마가 따로 정하지 않으면 강조색 채움). :where 로 우선순위를 0 으로 둬서 테마 값이 늘 이겨요 */
+:where(:root) {
+  --c-btn-bg: var(--c-brand);
+  --c-btn-bg-hover: var(--c-brand-hover);
+  --c-btn-fg: var(--c-on-brand);
+  --c-btn-border: transparent;
+  --c-btn-border-w: 0px;
+  --c-btn-blur: none;
 }
 
 @theme inline {
@@ -215,6 +403,19 @@
   color: transparent;
 }
 
+/* ── 주요 버튼 (전화 예약 등) ──
+   색은 테마의 --c-btn-* 가 정해요. 기본은 강조색 채움, 프로스트 화이트는 서리 유리 + 두꺼운 테두리 */
+@utility btn-fill {
+  background-color: var(--c-btn-bg);
+  color: var(--c-btn-fg);
+  box-shadow: inset 0 0 0 var(--c-btn-border-w) var(--c-btn-border);
+  -webkit-backdrop-filter: var(--c-btn-blur);
+  backdrop-filter: var(--c-btn-blur);
+  &:hover {
+    background-color: var(--c-btn-bg-hover);
+  }
+}
+
 /* ── 유리(글래스모피즘) ──
    로비 사인월의 서리 유리를 화면으로 옮긴 재질이에요. 뒤에 비치는 무언가(사진·빛·흐르는 글자)가 있을 때만 써요.
    backdrop-filter 를 못 쓰는 브라우저나 '투명도 줄이기' 설정에서는 불투명한 면으로 바뀌어 글씨가 늘 읽혀요. */
@@ -336,4 +537,17 @@
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+}
+
+/* 오시는 길 카카오 지도의 병원 이름표 (지도 SDK 가 직접 그리는 요소라 일반 CSS 로) */
+.kmap-label {
+  padding: 6px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgb(20 24 28 / 0.12);
 }

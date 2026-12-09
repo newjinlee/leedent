@@ -162,7 +162,7 @@ export default function Header() {
           )}
           <a
             href={clinic.phoneHref}
-            className="tabular inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand px-5 text-button text-on-brand transition-colors hover:bg-brand-hover"
+            className="tabular inline-flex min-h-12 items-center gap-2 btn-fill rounded-xl px-5 text-button transition-colors"
           >
             <Icon name="phone" size={20} />
             {clinic.phone}

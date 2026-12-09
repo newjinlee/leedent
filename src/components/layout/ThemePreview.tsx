@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import Icon from '@/components/common/Icon';
 import { DEFAULT_THEME, THEME_STORAGE_KEY, themes, type ThemeId } from '@/data/themes';
 
@@ -19,9 +19,14 @@ function readStoredTheme(): ThemeId {
  * 원장님 미리보기용 테마 선택기. 주소 뒤에 ?preview=1 을 붙였을 때만 보여요.
  * 일반 방문자에게는 아무것도 렌더링하지 않고, 테마도 기본값(프로스트 실버) 그대로예요.
  */
+const noopSubscribe = () => () => {};
+
 export default function ThemePreview() {
   const enabled = useSearchParams().get('preview') === '1';
-  if (!enabled) return null;
+  // 서버 HTML 에는 선택기를 넣지 않고, 브라우저에서 화면을 넘겨받은 뒤에만 그려요.
+  // (저장된 테마는 브라우저에만 있어서, 처음부터 그리면 서버·브라우저 화면이 달라 hydration 오류가 나요)
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (!enabled || !hydrated) return null;
   return <ThemePicker />;
 }
 
@@ -44,7 +49,7 @@ function ThemePicker() {
       <fieldset
           id={panelId}
           hidden={!open}
-          className="mb-2 w-[16.5rem] rounded-2xl border border-line bg-surface p-4 shadow-[0_12px_32px_rgba(0,0,0,0.15)]"
+          className="mb-2 max-h-[calc(100svh-10rem)] w-[16.5rem] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-4 shadow-[0_12px_32px_rgba(0,0,0,0.15)]"
         >
           <legend className="sr-only">테마 색상 선택</legend>
           <p className="text-[1rem] font-bold">테마 미리보기</p>

@@ -6,6 +6,7 @@ import HoursTable from '@/components/common/HoursTable';
 import Icon from '@/components/common/Icon';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
 import PageHeader from '@/components/common/PageHeader';
+import KakaoMap from '@/components/location/KakaoMap';
 import { clinic } from '@/data/clinic';
 
 export const metadata: Metadata = {
@@ -17,6 +18,12 @@ export default function LocationPage() {
   return (
     <>
       <PageHeader eyebrow="오시는 길" title="오시는 길" description="우경메디플라자 6층 602호입니다." />
+
+      <section aria-label="지도" className="bg-surface pt-10 md:pt-14">
+        <Container>
+          <KakaoMap />
+        </Container>
+      </section>
 
       <section aria-labelledby="address" className="section-y bg-surface">
         <Container className="grid gap-10 lg:grid-cols-12 lg:gap-16">

@@ -11,6 +11,7 @@ import TodayStatus from '@/components/common/TodayStatus';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
 import TreatmentIcon from '@/components/common/TreatmentIcon';
 import ConcernTabs from '@/components/home/ConcernTabs';
+import KakaoMap from '@/components/location/KakaoMap';
 import { clinic, treatments } from '@/data/clinic';
 import lobbySign from '../../public/images/lobby-sign.jpg';
 import { summarizeHours, type SiteContent } from '@/lib/site-content';
@@ -63,7 +64,7 @@ function Hero({ content }: { content: SiteContent }) {
           {/* 모바일·태블릿: 사진 아래쪽에 서리 유리 패널로 겹쳐 올려요 / PC: 사진 왼쪽 여백에 그대로 */}
           <div className="relative max-lg:glass-panel max-lg:-mt-14 max-lg:mb-6 max-lg:rounded-[1.5rem] max-lg:px-5 max-lg:py-7 sm:max-lg:-mt-16 sm:max-lg:px-9 sm:max-lg:py-10 lg:max-w-[32rem] lg:py-20">
             <p className="text-eyebrow tracking-[0.04em] text-brand-deep">
-              {clinic.doctor.specialty} · {clinic.openedYear}년부터 진접에서
+              {clinic.doctor.specialty} · since {clinic.openedYear}
             </p>
             <span aria-hidden="true" className="mt-4 block h-px w-16 bg-metal" />
             <h1 id="hero-title" className="mt-5 text-hero lg:text-[clamp(2.25rem,1rem+2vw,2.875rem)]">
@@ -318,8 +319,8 @@ function Spaces({ photos }: { photos: ShowPhoto[] }) {
             index="05"
             label="둘러보기"
             id="spaces-title"
-            title="밝고 정돈된 진료실"
-            description="오셔서 보시게 될 공간 그대로입니다. 직접 찍은 사진만 올렸습니다."
+            title="시설 · 장비"
+            description="꼼꼼한 검사와 세심한 치료, 보이지 않는 위생 관리까지. 진료실과 장비를 직접 확인해 보세요."
           />
           <Button href="/about/gallery" variant="ghost" className="shrink-0 self-start md:self-auto">
             사진 더 보기
@@ -411,6 +412,7 @@ function Visit({ content }: { content: SiteContent }) {
                 <dd>{clinic.transit.bus}</dd>
               </div>
             </dl>
+            <KakaoMap compact className="mt-6 lg:flex-1" />
             <Link href="/location" className="mt-auto inline-flex min-h-12 items-center gap-2 pt-6 font-semibold underline-offset-4 hover:underline">
               주차 · 교통 자세히 보기
               <Icon name="arrow-right" size={18} />

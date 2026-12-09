@@ -6,11 +6,11 @@ type Variant = 'primary' | 'secondary' | 'inverse' | 'ghost';
 type Size = 'md' | 'lg';
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl text-button whitespace-nowrap transition-colors duration-200';
+  'inline-flex items-center justify-center gap-2 rounded-xl text-button whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-200';
 
 const variants: Record<Variant, string> = {
-  // 그래파이트 채움: 페이지당 가장 중요한 행동 (전화 예약)
-  primary: 'bg-brand text-on-brand hover:bg-brand-hover',
+  // 페이지당 가장 중요한 행동 (전화 예약). 색은 테마가 정해요 (기본 강조색 채움 / 프로스트 화이트는 유리 + 테두리)
+  primary: 'btn-fill',
   // 흰 바탕 + 선: 두 번째 행동
   secondary: 'border border-line bg-surface text-ink hover:border-ink',
   // 어두운 배경(그래파이트) 위 주요 버튼

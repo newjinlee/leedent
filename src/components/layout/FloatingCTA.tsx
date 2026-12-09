@@ -31,7 +31,7 @@ export default function FloatingCTA() {
               <ActionLink
                 action={a}
                 className={`flex h-14 items-center justify-center gap-1.5 rounded-xl text-button ${
-                  a.primary ? 'bg-brand text-on-brand' : 'border border-line bg-paper text-ink'
+                  a.primary ? 'btn-fill' : 'border border-line bg-paper text-ink'
                 }`}
               >
                 <Icon name={a.icon} size={20} />
@@ -49,7 +49,7 @@ export default function FloatingCTA() {
               <ActionLink
                 action={a}
                 className={`flex size-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl text-[0.8125rem] font-semibold shadow-[0_6px_20px_rgba(0,0,0,0.12)] transition-transform hover:-translate-y-0.5 ${
-                  a.primary ? 'bg-brand text-on-brand' : 'border border-line bg-surface text-ink'
+                  a.primary ? 'btn-fill' : 'border border-line bg-surface text-ink'
                 }`}
               >
                 <Icon name={a.icon} size={22} />
