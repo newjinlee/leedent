@@ -1,5 +1,5 @@
 /**
- * 원장님께 보여드릴 테마 후보: 지금 기본(실버) + 10종. origin 은 대표색 3개 (바탕 · 메인 · 버튼).
+ * 원장님께 보여드릴 테마 후보: 지금 기본(실버) + 12종 (마지막 2종은 참고 사이트에서 뽑은 색). origin 은 대표색 3개 (바탕 · 메인 · 버튼).
  * 실제 색 값은 src/app/globals.css 의 [data-theme] 에 있어요.
  * 원장님이 고르시면 DEFAULT_THEME 를 바꾸고, ThemePreview 는 layout 에서 빼면 돼요.
  */
@@ -16,6 +16,8 @@ export const themes = [
   { id: 'gallery', label: '쑥색 & 파랑', origin: '연한 쑥색 · 진녹색 · 파랑', swatch: 'linear-gradient(135deg,#eaede5 0 38%,#23302a 38% 72%,#2e48c7 72%)' },
   { id: 'champagne', label: '베이지 & 갈색', origin: '베이지 · 진갈색 · 모카', swatch: 'linear-gradient(135deg,#f1ece5 0 38%,#3d3630 38% 72%,#6b5646 72%)' },
   { id: 'petrol', label: '진녹색 & 주황', origin: '연회색 · 진녹색 · 주황', swatch: 'linear-gradient(135deg,#eef1ef 0 38%,#0f3a3e 38% 72%,#c24e26 72%)' },
+  { id: 'slate', label: '슬레이트 블루 (연세치과 참고)', origin: '연회색 · 네이비 · 슬레이트', swatch: 'linear-gradient(135deg,#f2f2f2 0 38%,#052275 38% 72%,#5c7792 72%)' },
+  { id: 'sand', label: '샌드 골드 (JW치과 참고)', origin: '웜 아이보리 · 네이비 · 샌드', swatch: 'linear-gradient(135deg,#f7f1eb 0 38%,#0c3768 38% 72%,#d7aa86 72%)' },
 ] as const;
 
 export type ThemeId = (typeof themes)[number]['id'];

@@ -235,6 +235,49 @@
   --c-btn-fg: #ffffff;
 }
 
+/* 슬레이트 블루 (연회색 · 네이비 · 슬레이트) · yonseiacro.com 참고 — 사이트 메인색 #5c7792 와 네이비 #052275, 진회색 글씨 #252122·#4f4f4f */
+[data-theme='slate'] {
+  --c-brand: #052275;
+  --c-brand-hover: #163389;
+  --c-brand-deep: #3f5672;
+  --c-brand-soft: #e3e8ef;
+  --c-on-brand: #ffffff;
+  --c-ink: #252122;
+  --c-ink-muted: #4f4f4f;
+  --c-paper: #f2f2f2;
+  --c-surface: #ffffff;
+  --c-line: #dcdfe4;
+  --c-metal-1: #ffffff;
+  --c-metal-2: #c9d3de;
+  --c-metal-3: #8fa0b3;
+  --c-metal-4: #eaeef2;
+  --c-btn-bg: #5c7792;
+  --c-btn-bg-hover: #4d657d;
+  --c-btn-fg: #ffffff;
+}
+
+/* 샌드 골드 (웜 아이보리 · 네이비 · 샌드) · jwdental.co.kr 참고 — 사이트 메인색 #d7aa86·#c9a284, 베이지 #edd9ca·#e6dbd2, 네이비 #0c3768.
+   샌드 버튼은 흰 글씨 대비가 낮아서 짙은 글씨(#2e2c2b, 6.6:1)를 써요 */
+[data-theme='sand'] {
+  --c-brand: #0c3768;
+  --c-brand-hover: #1a4a82;
+  --c-brand-deep: #744d32;
+  --c-brand-soft: #edd9ca;
+  --c-on-brand: #ffffff;
+  --c-ink: #2e2c2b;
+  --c-ink-muted: #5e5248;
+  --c-paper: #f7f1eb;
+  --c-surface: #ffffff;
+  --c-line: #e6dbd2;
+  --c-metal-1: #fffaf6;
+  --c-metal-2: #edd9ca;
+  --c-metal-3: #c9a284;
+  --c-metal-4: #f3e9e0;
+  --c-btn-bg: #d7aa86;
+  --c-btn-bg-hover: #c9a284;
+  --c-btn-fg: #2e2c2b;
+}
+
 /* 주요 버튼 색 (테마가 따로 정하지 않으면 강조색 채움). :where 로 우선순위를 0 으로 둬서 테마 값이 늘 이겨요 */
 :where(:root) {
   --c-btn-bg: var(--c-brand);
