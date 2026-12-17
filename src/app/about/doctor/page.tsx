@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Button from '@/components/common/Button';
 import Container from '@/components/common/Container';
 import Icon from '@/components/common/Icon';
-import ImagePlaceholder from '@/components/common/ImagePlaceholder';
+import Image from 'next/image';
 import PageHeader from '@/components/common/PageHeader';
 import { clinic } from '@/data/clinic';
 import { getSiteContent } from '@/lib/site-content-server';
+import doctorPhoto from '../../../../public/images/doctor.jpg';
 
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getSiteContent();
@@ -26,8 +27,17 @@ export default async function DoctorPage() {
       <section aria-labelledby="greeting" className="section-y bg-surface">
         <Container className="grid gap-10 md:grid-cols-12 md:gap-12 lg:gap-16">
           <div className="md:col-span-5">
-            {/* TODO: 일요일 촬영본으로 교체 (public/images/doctor.jpg) */}
-            <ImagePlaceholder label="원장님 프로필 (4:5)" ratio="aspect-[4/5]" className="mx-auto max-w-[26rem] md:sticky md:top-28 md:max-w-none" />
+            <div className="relative mx-auto aspect-[4/5] w-full max-w-[26rem] overflow-hidden rounded-3xl border border-line bg-metal md:max-w-none md:sticky md:top-28">
+              <Image
+                src={doctorPhoto}
+                alt={`진료복을 입고 미소 짓는 ${doctor.name} 원장`}
+                fill
+                priority
+                placeholder="blur"
+                sizes="(min-width: 768px) 40vw, 26rem"
+                className="object-cover"
+              />
+            </div>
           </div>
           <div className="md:col-span-7">
             <p className="text-eyebrow tracking-[0.04em] text-brand-deep">

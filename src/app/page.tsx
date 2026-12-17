@@ -5,7 +5,6 @@ import Container from '@/components/common/Container';
 import CopyAddress from '@/components/common/CopyAddress';
 import HoursTable from '@/components/common/HoursTable';
 import Icon from '@/components/common/Icon';
-import ImagePlaceholder from '@/components/common/ImagePlaceholder';
 import SectionHeader from '@/components/common/SectionHeader';
 import TodayStatus from '@/components/common/TodayStatus';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
@@ -14,6 +13,7 @@ import ConcernTabs from '@/components/home/ConcernTabs';
 import KakaoMap from '@/components/location/KakaoMap';
 import { clinic, treatments } from '@/data/clinic';
 import lobbySign from '../../public/images/lobby-sign.jpg';
+import doctorFullPhoto from '../../public/images/doctor-full.jpg';
 import { summarizeHours, type SiteContent } from '@/lib/site-content';
 import { getSiteContent } from '@/lib/site-content-server';
 import { getShowPhotos, type ShowPhoto } from '@/lib/photos';
@@ -149,8 +149,16 @@ function Doctor({ content }: { content: SiteContent }) {
     <section aria-labelledby="doctor-title" className="section-y border-y border-line bg-surface">
       <Container className="grid gap-10 md:grid-cols-12 md:gap-12 lg:gap-16">
         <div className="md:col-span-5 lg:col-span-5">
-          {/* TODO: 일요일 촬영본으로 교체 (public/images/doctor.jpg, 4:5) */}
-          <ImagePlaceholder label="원장님 프로필 (4:5)" ratio="aspect-[4/5]" className="mx-auto max-w-[26rem] md:max-w-none" />
+          <div className="relative mx-auto aspect-[4/5] w-full max-w-[26rem] overflow-hidden rounded-3xl border border-line bg-metal md:max-w-none">
+            <Image
+              src={doctorFullPhoto}
+              alt={`진료복 차림으로 팔짱을 끼고 선 ${doctor.name} 원장`}
+              fill
+              placeholder="blur"
+              sizes="(min-width: 768px) 40vw, 26rem"
+              className="object-cover"
+            />
+          </div>
         </div>
         <div className="md:col-span-7 md:self-center">
           <SectionHeader
