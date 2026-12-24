@@ -293,7 +293,7 @@ const range = (h: HoursDay) => `${h.open} - ${h.close}`;
 
 /**
  * 진료시간 요약 문구. 헤더·푸터·메뉴·히어로·안내 페이지가 모두 이걸 써서 한 곳만 고치면 전부 바뀌어요.
- * 공휴일은 늘 휴진이라고 가정해요 (예외는 휴진 관리에서).
+ * 공휴일은 휴진, 공휴일이 있는 주에는 평일 정기 휴진 요일(목요일)에도 진료해요 (src/data/holidays.ts).
  */
 export function summarizeHours(hours: HoursDay[]) {
   // 평일(월~금) 중 진료하는 날을 시간대별로 묶기
@@ -323,6 +323,9 @@ export function summarizeHours(hours: HoursDay[]) {
   const closedNames = closedIdx.map((i) => DAY_NAMES[i]);
   /** 일요일 말고 쉬는 요일 (헤더 칩, '목요일은 정기 휴진' 문구) */
   const regularClosed = closedIdx.filter((i) => i !== 0).map((i) => DAY_NAMES[i]);
+  /** 평일(월~금) 정기 휴진 요일 → 공휴일 있는 주에는 진료 */
+  const weekdayClosed = closedIdx.filter((i) => i >= 1 && i <= 5).map((i) => DAY_NAMES[i]);
+  const holidayWeek = weekdayClosed.length ? `공휴일이 있는 주에는 ${weekdayClosed.join('·')}요일에도 진료합니다` : '';
 
   return {
     weekday,
@@ -342,18 +345,21 @@ export function summarizeHours(hours: HoursDay[]) {
     closedTitle: regularClosed.length
       ? `${regularClosed.join('·')}요일은 정기 휴진입니다`
       : '일요일과 공휴일은 휴진입니다',
+    /** 공휴일이 있는 주에는 목요일에도 진료합니다 (평일 정기 휴진이 없으면 빈 문자열) */
+    holidayWeek,
     /** 안내 페이지 한 문장 */
-    sentence: guideSentence(regularClosed, sat),
+    sentence: guideSentence(regularClosed, sat, holidayWeek),
   };
 }
 
-function guideSentence(regularClosed: string[], sat: HoursDay) {
+function guideSentence(regularClosed: string[], sat: HoursDay, holidayWeek: string) {
   const closed = regularClosed.length ? `${regularClosed.join('·')}요일은 정기 휴진` : '';
   const saturday = sat.closed ? '' : `토요일은 ${speak(sat.close)}에 진료를 마칩니다`;
-  if (closed && saturday) return `${closed}이고, ${saturday}.`;
-  if (closed) return `${closed}입니다.`;
-  if (saturday) return `${saturday}.`;
-  return '일요일과 공휴일은 휴진합니다.';
+  const extra = holidayWeek ? ` 다만 ${holidayWeek}.` : '';
+  if (closed && saturday) return `${closed}이고, ${saturday}.${extra}`;
+  if (closed) return `${closed}입니다.${extra}`;
+  if (saturday) return `${saturday}.${extra}`;
+  return `일요일과 공휴일은 휴진합니다.${extra}`;
 }
 
 /** "13:00" → "오후 1시" */

@@ -1,8 +1,12 @@
 import { clinic, type DayHours } from '@/data/clinic';
+import { holidayOn } from '@/data/holidays';
 import { closureOn, type Closure } from './closures';
 import { addDays, formatKoreanDate, kstDate } from './dates';
 
-/** 진료 상태. 정기 휴진(요일) + 원장님이 /admin 에서 등록한 임시 휴진(공휴일 포함)을 함께 봐요. */
+/**
+ * 진료 상태. 정기 휴진(요일) + 공휴일(src/data/holidays.ts) + 원장님이 /admin 에서 등록한 임시 휴진을 함께 봐요.
+ * 공휴일이 있는 주(월~금)에는 정기 휴진 요일(목요일)에도 진료해요.
+ */
 export type ClinicStatus =
   | { kind: 'open'; until: string }
   | { kind: 'lunch'; resume: string }
@@ -44,11 +48,42 @@ export function speakTime(hhmm: string) {
   return `${ampm} ${h12}시${m ? ` ${m}분` : ''}`;
 }
 
+/** 'YYYY-MM-DD' 의 요일 (0=일) */
+export function dayOfYmd(ymd: string) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/** 그 날짜가 속한 주(월~금)에 공휴일이 있는지 */
+export function weekHasHoliday(ymd: string) {
+  const monday = addDays(ymd, -((dayOfYmd(ymd) + 6) % 7));
+  return [0, 1, 2, 3, 4].some((i) => holidayOn(addDays(monday, i)));
+}
+
+/**
+ * 그 날짜에 실제로 적용되는 진료시간 행.
+ * - 공휴일이면 휴진 (note 에 공휴일 이름)
+ * - 평일 정기 휴진 요일인데 그 주에 공휴일이 있으면, 다른 평일과 같은 시간으로 진료 (holidayWeek: true)
+ */
+export function rowForDate(ymd: string, rows: readonly DayHours[] = clinic.hours): DayHours & { holidayWeek?: boolean } {
+  const day = dayOfYmd(ymd);
+  const row = rowForDay(day, rows);
+  const holiday = holidayOn(ymd);
+  if (holiday) return { day: row.day, closed: true, note: `휴진 (${holiday})` };
+  if (row.closed && day >= 1 && day <= 5 && weekHasHoliday(ymd)) {
+    // 같은 주의 다른 평일 진료시간을 그대로 써요 (수 → 화 → 월 → 금 순으로 찾기)
+    const ref = [3, 2, 1, 5].map((d) => rowForDay(d, rows)).find((r) => !r.closed);
+    if (ref && !ref.closed) return { ...ref, day: row.day, holidayWeek: true };
+  }
+  return row;
+}
+
 function nextOpening(fromDay: number, fromYmd: string, closures: readonly Closure[], rows: readonly DayHours[]) {
   for (let i = 1; i <= 60; i++) {
     const d = (fromDay + i) % 7;
-    const row = rowForDay(d, rows);
-    if (row.closed || closureOn(addDays(fromYmd, i), closures)) continue;
+    const ymd = addDays(fromYmd, i);
+    const row = rowForDate(ymd, rows);
+    if (row.closed || closureOn(ymd, closures)) continue;
     const label = i === 1 ? '내일' : i < 7 ? `${ROW_BY_DAY[d]}요일` : formatKoreanDate(addDays(fromYmd, i));
     return { label, time: row.open };
   }
@@ -62,7 +97,7 @@ export function getClinicStatus(
 ): ClinicStatus {
   const { day, minutes } = nowInSeoul(date);
   const today = kstDate(date);
-  const row = rowForDay(day, rows);
+  const row = rowForDate(today, rows);
   const special = closureOn(today, closures);
   if (special) {
     return { kind: 'closed', reason: `휴진 (${special.reason})`, next: nextOpening(day, today, closures, rows) };

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useClosures } from '@/components/common/ClosuresProvider';
 import { useSiteContent } from '@/components/common/SiteContentProvider';
 import { getClinicStatus, nowInSeoul, type ClinicStatus } from './clinic-status';
+import { kstDate } from './dates';
 
 /**
  * 현재 진료 상태 (1분마다 갱신).
@@ -12,9 +13,9 @@ import { getClinicStatus, nowInSeoul, type ClinicStatus } from './clinic-status'
 export function useClinicStatus() {
   const closures = useClosures();
   const { rows } = useSiteContent();
-  const [state, setState] = useState<{ status: ClinicStatus; day: number } | null>(null);
+  const [state, setState] = useState<{ status: ClinicStatus; day: number; ymd: string } | null>(null);
   useEffect(() => {
-    const tick = () => setState({ status: getClinicStatus(new Date(), closures, rows), day: nowInSeoul().day });
+    const tick = () => setState({ status: getClinicStatus(new Date(), closures, rows), day: nowInSeoul().day, ymd: kstDate() });
     const first = window.setTimeout(tick, 0);
     const id = window.setInterval(tick, 60_000);
     return () => {

@@ -11,7 +11,7 @@ const dot = {
 
 /**
  * 오늘 진료 상태 한 줄 (예: 지금 진료 중 · 오후 6시까지).
- * 화면에 붙은 뒤 계산하므로 처음엔 자리만 잡아 둬요. 공휴일은 판단하지 않아요.
+ * 화면에 붙은 뒤 계산하므로 처음엔 자리만 잡아 둬요. 공휴일·공휴일 있는 주의 목요일 진료까지 반영해요.
  */
 export default function TodayStatus({ className = '', tone = 'light' }: { className?: string; tone?: 'light' | 'dark' | 'bare' }) {
   const state = useClinicStatus();

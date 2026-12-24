@@ -130,7 +130,7 @@ export default function ContentEditor({ user }: { user: User }) {
         <HoursEditor value={draft.hours} onChange={(hours) => set((d) => void (d.hours = hours))} />
         <Reset show={!same(draft.hours, DEFAULT_CONTENT.hours)} onClick={() => set((d) => void (d.hours = structuredClone(DEFAULT_CONTENT.hours)))} />
         <p className="mt-3 text-caption text-ink-muted">
-          공휴일은 늘 휴진으로 안내합니다. 명절·휴가 같은 하루하루 휴진은 &lsquo;휴진 관리&rsquo; 탭에서 등록하세요.
+          공휴일은 자동으로 휴진, 공휴일이 있는 주에는 정기 휴진 요일(목요일)에도 진료로 안내합니다. 명절·휴가 같은 하루하루 휴진은 &lsquo;휴진 관리&rsquo; 탭에서 등록하세요.
         </p>
       </Group>
 

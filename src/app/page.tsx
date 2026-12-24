@@ -388,7 +388,9 @@ function Visit({ content }: { content: SiteContent }) {
             <div className="mt-4">
               <HoursTable />
             </div>
-            <p className="mt-4 text-caption text-ink-muted">공휴일은 휴진합니다. 명절·임시 휴진은 아래와 공지로 알려 드립니다.</p>
+            <p className="mt-4 text-caption text-ink-muted">
+              공휴일은 휴진합니다.{hours.holidayWeek && ` ${hours.holidayWeek}.`} 명절·임시 휴진은 아래와 공지로 알려 드립니다.
+            </p>
             <UpcomingClosures className="mt-4" />
           </div>
 
