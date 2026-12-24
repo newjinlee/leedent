@@ -19,6 +19,9 @@ import HideOnAdmin from '@/components/layout/HideOnAdmin';
 import ThemePreview from '@/components/layout/ThemePreview';
 import Analytics from '@/components/layout/Analytics';
 
+// 공유 미리보기 이미지. 카카오톡·페이스북은 주소가 같으면 예전 그림을 계속 보여줘서, og.jpg 를 바꾸면 v 값도 같이 올려요
+const OG_IMAGE = '/images/og.jpg?v=20261224';
+
 /** 공유 미리보기·설명 문구는 원장님이 /admin 에서 고칠 수 있어요 */
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getSiteContent();
@@ -38,13 +41,13 @@ export async function generateMetadata(): Promise<Metadata> {
       // 카카오톡·문자 공유 미리보기
       title: content.share.title,
       description: content.share.description,
-      images: [{ url: '/images/og.jpg', width: 1200, height: 630, alt: '이종석치과의원 로비 사인월' }],
+      images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: '이종석치과의원 로비 사인월' }],
     },
     twitter: {
       card: 'summary_large_image',
       title: content.share.title,
       description: content.share.description,
-      images: ['/images/og.jpg'],
+      images: [OG_IMAGE],
     },
     formatDetection: { telephone: true, address: false, email: false },
   };
