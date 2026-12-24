@@ -56,7 +56,7 @@ function Hero({ content }: { content: SiteContent }) {
             priority
             placeholder="blur"
             sizes="(min-width: 1024px) 60vw, 100vw"
-            className="object-cover object-[50%_62%] md:max-lg:object-[50%_80%] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_10%,black_48%)]"
+            className="object-cover object-[50%_62%] md:max-lg:object-[50%_80%] lg:object-[100%_50%] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_8%,black_34%)]"
           />
         </div>
 
