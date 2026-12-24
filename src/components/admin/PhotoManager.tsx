@@ -5,6 +5,7 @@ import { addDoc, Bytes, collection, deleteDoc, doc, serverTimestamp, updateDoc, 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { refreshSite } from '@/app/admin/actions';
 import { firebaseProjectId } from '@/lib/closures';
+import { clinic } from '@/data/clinic';
 import { firebase } from '@/lib/firebase-client';
 import { CAPTION_MAX, MAX_PHOTOS, photoUrl, type Photo } from '@/lib/photos';
 import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
@@ -14,6 +15,7 @@ import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
  * - 최대 10장
  * - 올릴 때 휴대폰에서 자동으로 줄여요 (긴 변 1600px + 목록용 800px, 합쳐서 1MB 이하)
  * - 첫 화면 '둘러보기'에는 앞의 5장, '둘러보기 · 장비' 페이지에는 전부 나와요
+ * - 올린 사진이 없으면 '기본 사진 불러오기'로 코드에 있는 기본 사진(clinic.spaces)을 설명까지 그대로 옮겨 와요
  */
 
 const FULL_MAX = 1600;
@@ -24,7 +26,7 @@ const THUMB_BYTES = 190_000;
 
 type Encoded = { blob: Blob; w: number; h: number };
 
-export async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
+export async function decode(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   try {
     // 휴대폰 사진의 회전 정보(EXIF)를 반영해서 읽어요
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -67,6 +69,26 @@ export async function encode(src: ImageBitmap | HTMLImageElement, max: number, l
     scale *= 0.8;
   }
   throw new Error('too-large');
+}
+
+/** 사진 한 장을 줄여서 Firestore 에 저장 */
+async function addPhoto(file: Blob, caption: string, order: number, user: User) {
+  const src = await decode(file);
+  const full = await encode(src, FULL_MAX, FULL_BYTES);
+  const thumb = await encode(src, THUMB_MAX, THUMB_BYTES);
+  if ('close' in src) src.close();
+  await addDoc(collection(firebase().db, 'photos'), {
+    full: Bytes.fromUint8Array(new Uint8Array(await full.blob.arrayBuffer())),
+    thumb: Bytes.fromUint8Array(new Uint8Array(await thumb.blob.arrayBuffer())),
+    type: full.blob.type,
+    w: full.w,
+    h: full.h,
+    caption: caption.slice(0, CAPTION_MAX),
+    order,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    updatedBy: user.email ?? '',
+  });
 }
 
 /** 목록 (그림 데이터는 빼고) — 공개 읽기라 REST 로 가볍게 */
@@ -140,23 +162,8 @@ export default function PhotoManager({ user }: { user: User }) {
     const failed: string[] = [];
     for (const file of picked) {
       try {
-        const src = await decode(file);
-        const full = await encode(src, FULL_MAX, FULL_BYTES);
-        const thumb = await encode(src, THUMB_MAX, THUMB_BYTES);
-        if ('close' in src) src.close();
         order += 1;
-        await addDoc(collection(firebase().db, 'photos'), {
-          full: Bytes.fromUint8Array(new Uint8Array(await full.blob.arrayBuffer())),
-          thumb: Bytes.fromUint8Array(new Uint8Array(await thumb.blob.arrayBuffer())),
-          type: full.blob.type,
-          w: full.w,
-          h: full.h,
-          caption: '',
-          order,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          updatedBy: user.email ?? '',
-        });
+        await addPhoto(file, '', order, user);
         ok += 1;
       } catch (err) {
         failed.push(file.name);
@@ -170,6 +177,29 @@ export default function PhotoManager({ user }: { user: User }) {
     if (failed.length) parts.push(`${failed.length}장은 올리지 못했습니다. 다른 사진으로 다시 해 주세요.`);
     if (skipped > 0) parts.push(`최대 ${MAX_PHOTOS}장이라 ${skipped}장은 빼고 올렸습니다.`);
     await changed(parts.join(' '));
+  };
+
+  /** 기본 사진을 설명까지 그대로 Firestore 로 옮겨요 (올린 사진이 하나도 없을 때만) */
+  const importDefaults = async () => {
+    if (!items || items.length) return;
+    const list = clinic.spaces.slice(0, MAX_PHOTOS);
+    setError('');
+    setStatus('');
+    setUploading({ done: 0, total: list.length });
+    let ok = 0;
+    for (const [i, s] of list.entries()) {
+      try {
+        const res = await fetch(s.src);
+        if (!res.ok) throw new Error('fetch-failed');
+        await addPhoto(await res.blob(), s.caption, i + 1, user);
+        ok += 1;
+      } catch (err) {
+        setError(adminMessage(err));
+      }
+      setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
+    }
+    setUploading(null);
+    await changed(`기본 사진 ${ok}장을 불러왔습니다. 이제 여기서 바로 지우거나 순서를 바꿀 수 있어요.`);
   };
 
   return (
@@ -226,9 +256,16 @@ export default function PhotoManager({ user }: { user: User }) {
         {items === null ? (
           <p className="text-ink-muted">사진 불러오는 중…</p>
         ) : items.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line bg-surface px-5 py-8 text-center text-ink-muted">
-            아직 올린 사진이 없습니다. 지금은 기본 사진 5장이 사이트에 보입니다.
-          </p>
+          <div className="rounded-2xl border border-dashed border-line bg-surface px-5 py-8 text-center">
+            <p className="text-ink-muted">
+              아직 올린 사진이 없습니다. 지금은 기본 사진 {clinic.spaces.length}장이 사이트에 보입니다.
+              <br />
+              기본 사진을 여기로 불러오면 한 장씩 지우거나 순서를 바꿀 수 있어요.
+            </p>
+            <button type="button" disabled={!!uploading} onClick={importDefaults} className={`${secondaryCls} mt-5`}>
+              {uploading ? `불러오는 중… ${uploading.done}/${uploading.total}` : `기본 사진 ${Math.min(clinic.spaces.length, MAX_PHOTOS)}장 불러오기`}
+            </button>
+          </div>
         ) : (
           <ol className="space-y-4">
             {items.map((p, i) => (
