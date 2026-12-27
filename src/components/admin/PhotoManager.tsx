@@ -2,16 +2,21 @@
 
 import type { User } from 'firebase/auth';
 import { addDoc, Bytes, collection, deleteDoc, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import NextImage from 'next/image';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { refreshSite } from '@/app/admin/actions';
 import { firebaseProjectId } from '@/lib/closures';
 import { clinic } from '@/data/clinic';
 import { firebase } from '@/lib/firebase-client';
 import { CAPTION_MAX, MAX_PHOTOS, photoUrl, type Photo } from '@/lib/photos';
-import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
+import { adminMessage, primaryCls, secondaryCls } from './admin-ui';
+import { Editable } from './content/Editable';
 
 /**
- * 원장님 '사진' 탭: 휴대폰 사진첩·카메라에서 바로 올리고, 설명·순서를 바꾸고, 지워요.
+ * 원장님 '사진' 탭: 사이트 '둘러보기'와 같은 모양에서 사진을 올리고, 이름·순서를 바꾸고, 바꾸거나 지워요.
+ * - 앞의 5장은 첫 화면 콜라주 모양 그대로, 나머지는 '둘러보기 · 장비' 페이지에만
+ * - 사진 위 이름표를 눌러 바로 고치면 자동 저장
+ * - PC: 끌어서 순서 바꾸기, 파일을 끌어다 놓아 올리기 / 폰: ← → 버튼
  * - 최대 10장
  * - 올릴 때 휴대폰에서 자동으로 줄여요 (긴 변 1600px + 목록용 800px, 합쳐서 1MB 이하)
  * - 첫 화면 '둘러보기'에는 앞의 5장, '둘러보기 · 장비' 페이지에는 전부 나와요
@@ -71,18 +76,25 @@ export async function encode(src: ImageBitmap | HTMLImageElement, max: number, l
   throw new Error('too-large');
 }
 
-/** 사진 한 장을 줄여서 Firestore 에 저장 */
-async function addPhoto(file: Blob, caption: string, order: number, user: User) {
+/** 사진을 줄여서 저장할 그림 필드로 */
+async function imageFields(file: Blob) {
   const src = await decode(file);
   const full = await encode(src, FULL_MAX, FULL_BYTES);
   const thumb = await encode(src, THUMB_MAX, THUMB_BYTES);
   if ('close' in src) src.close();
-  await addDoc(collection(firebase().db, 'photos'), {
+  return {
     full: Bytes.fromUint8Array(new Uint8Array(await full.blob.arrayBuffer())),
     thumb: Bytes.fromUint8Array(new Uint8Array(await thumb.blob.arrayBuffer())),
     type: full.blob.type,
     w: full.w,
     h: full.h,
+  };
+}
+
+/** 사진 한 장을 줄여서 Firestore 에 저장 */
+async function addPhoto(file: Blob, caption: string, order: number, user: User) {
+  await addDoc(collection(firebase().db, 'photos'), {
+    ...(await imageFields(file)),
     caption: caption.slice(0, CAPTION_MAX),
     order,
     createdAt: serverTimestamp(),
@@ -119,12 +131,24 @@ async function listPhotos(): Promise<Photo[]> {
     .sort((a, b) => a.order - b.order);
 }
 
+/** 첫 화면 '둘러보기' 콜라주 자리 (src/app/page.tsx 와 같은 배치, 편집 화면 폭 기준 @3xl) */
+const COLLAGE = [
+  'col-span-2 aspect-[16/10] @3xl:aspect-auto @3xl:col-span-7 @3xl:col-start-1 @3xl:row-span-4 @3xl:row-start-1',
+  'aspect-square @3xl:aspect-auto @3xl:col-span-5 @3xl:col-start-8 @3xl:row-span-3 @3xl:row-start-1',
+  'aspect-square @3xl:aspect-auto @3xl:col-span-5 @3xl:col-start-8 @3xl:row-span-3 @3xl:row-start-4',
+  'aspect-square @3xl:aspect-auto @3xl:col-span-4 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-5',
+  'aspect-square @3xl:aspect-auto @3xl:col-span-3 @3xl:col-start-5 @3xl:row-span-2 @3xl:row-start-5',
+];
+const HOME_COUNT = 5;
+
 export default function PhotoManager({ user }: { user: User }) {
   const [items, setItems] = useState<Photo[] | null>(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
+  const [dropping, setDropping] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const dragFrom = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -149,11 +173,13 @@ export default function PhotoManager({ user }: { user: User }) {
 
   const count = items?.length ?? 0;
   const remaining = MAX_PHOTOS - count;
+  const canAdd = !!items && remaining > 0 && !uploading;
 
-  const upload = async (files: FileList | null) => {
-    if (!files?.length || !items) return;
-    const picked = [...files].slice(0, remaining);
-    const skipped = files.length - picked.length;
+  const upload = async (files: FileList | File[] | null) => {
+    const list = [...(files ?? [])].filter((f) => f.type.startsWith('image/'));
+    if (!list.length || !items) return;
+    const picked = list.slice(0, remaining);
+    const skipped = list.length - picked.length;
     setError('');
     setStatus('');
     setUploading({ done: 0, total: picked.length });
@@ -173,7 +199,7 @@ export default function PhotoManager({ user }: { user: User }) {
     }
     setUploading(null);
     if (fileRef.current) fileRef.current.value = '';
-    const parts = [`${ok}장 올렸습니다. 아래에서 설명을 적어 주세요.`];
+    const parts = [`${ok}장 올렸습니다. 사진 아래 이름표를 눌러 이름을 적어 주세요.`];
     if (failed.length) parts.push(`${failed.length}장은 올리지 못했습니다. 다른 사진으로 다시 해 주세요.`);
     if (skipped > 0) parts.push(`최대 ${MAX_PHOTOS}장이라 ${skipped}장은 빼고 올렸습니다.`);
     await changed(parts.join(' '));
@@ -202,197 +228,393 @@ export default function PhotoManager({ user }: { user: User }) {
     await changed(`기본 사진 ${ok}장을 불러왔습니다. 이제 여기서 바로 지우거나 순서를 바꿀 수 있어요.`);
   };
 
+  /** from 번째 사진을 to 자리로 옮기고, 순서를 1, 2, 3 … 으로 다시 저장 */
+  const reorder = async (from: number, to: number) => {
+    if (!items || from === to || to < 0 || to >= items.length) return;
+    const next = [...items];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setItems(next.map((p, i) => ({ ...p, order: i + 1 })));
+    try {
+      const batch = writeBatch(firebase().db);
+      next.forEach((p, i) => {
+        if (p.order !== i + 1) batch.update(doc(firebase().db, 'photos', p.id), { order: i + 1 });
+      });
+      await batch.commit();
+      await changed(to === 0 ? '대표 사진(1번)을 바꿨습니다.' : '순서를 바꿨습니다.');
+    } catch (err) {
+      setError(adminMessage(err));
+      await load();
+    }
+  };
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDropping(false);
+    if (e.dataTransfer.files.length && canAdd) upload(e.dataTransfer.files);
+  };
+
+  const tile = (p: Photo, i: number, cls: string) => (
+    <PhotoTile
+      key={p.id}
+      photo={p}
+      index={i}
+      total={items!.length}
+      className={cls}
+      onMove={(by) => reorder(i, i + by)}
+      onDragStart={() => (dragFrom.current = i)}
+      onDropHere={() => {
+        if (dragFrom.current !== null) reorder(dragFrom.current, i);
+        dragFrom.current = null;
+      }}
+      onChanged={changed}
+      onError={setError}
+    />
+  );
+
+  const pending = uploading ? Array.from({ length: uploading.total - uploading.done }, (_, k) => k) : [];
+  const addTile = (cls: string) =>
+    canAdd ? (
+      <label
+        htmlFor="photo-file"
+        className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line bg-surface text-ink-muted hover:border-ink hover:text-ink ${cls}`}
+      >
+        <span aria-hidden="true" className="text-[2rem] leading-none">
+          +
+        </span>
+        <span className="text-[1rem] font-semibold">사진 추가</span>
+      </label>
+    ) : null;
+
+  const home = items?.slice(0, HOME_COUNT) ?? [];
+  const rest = items?.slice(HOME_COUNT) ?? [];
+  const collage = home.length >= HOME_COUNT;
+
   return (
-    <div className="mt-8">
-      <section aria-labelledby="photo-upload" className="rounded-[1.75rem] border border-line bg-surface p-6 md:p-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="photo-upload" className="text-h3 font-bold">
-            둘러보기 사진
+    <div className="mt-8" onDragOver={(e) => e.dataTransfer.types.includes('Files') && (e.preventDefault(), setDropping(true))} onDragLeave={() => setDropping(false)} onDrop={onDrop}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-h3 font-bold">
+            둘러보기 사진 <span className="tabular text-ink-muted">{count}/{MAX_PHOTOS}장</span>
           </h2>
-          <span className="tabular text-[1rem] font-semibold">
-            {count}/{MAX_PHOTOS}장
-          </span>
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">
+            사진 아래 이름표를 눌러 바로 고치세요. <span className="hidden lg:inline">사진을 끌어서 순서를 바꿀 수 있어요. </span>환자분 얼굴이 나온 사진은 올리지 마세요.
+          </p>
         </div>
-        <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-muted">
-          첫 화면 &lsquo;둘러보기&rsquo;에는 앞의 5장, &lsquo;둘러보기 · 장비&rsquo; 페이지에는 전부 보입니다. 가로로 찍은 사진이
-          잘 어울립니다. 환자분 얼굴이 나온 사진은 올리지 마세요.
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/about/gallery"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center rounded-xl border border-line bg-surface px-4 text-[0.9375rem] font-semibold hover:border-ink"
+          >
+            실제 페이지 열기 ↗<span className="sr-only">(새 창)</span>
+          </a>
+          <label htmlFor="photo-file" aria-disabled={!canAdd} className={`${primaryCls} cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}>
+            {uploading ? `올리는 중… ${uploading.done}/${uploading.total}` : remaining > 0 ? '사진 올리기' : `${MAX_PHOTOS}장이 다 찼어요`}
+          </label>
+        </div>
+      </div>
+      <input
+        ref={fileRef}
+        id="photo-file"
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        disabled={!canAdd}
+        onChange={(e) => upload(e.target.files)}
+      />
+
+      {status && (
+        <p role="status" className="mt-4 rounded-xl bg-brand-soft px-4 py-3 font-semibold">
+          {status}
         </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl border border-ink px-4 py-3 font-semibold">
+          {error}
+        </p>
+      )}
 
-        <input
-          ref={fileRef}
-          id="photo-file"
-          type="file"
-          accept="image/*"
-          multiple
-          className="sr-only"
-          disabled={!items || remaining <= 0 || !!uploading}
-          onChange={(e) => upload(e.target.files)}
-        />
-        <label
-          htmlFor="photo-file"
-          aria-disabled={!items || remaining <= 0 || !!uploading}
-          className={`${primaryCls} mt-6 w-full cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
-        >
-          {uploading
-            ? `올리는 중… ${uploading.done}/${uploading.total}`
-            : remaining > 0
-              ? `사진 올리기 (${remaining}장 더 올릴 수 있어요)`
-              : `${MAX_PHOTOS}장이 다 찼습니다. 지우고 올려 주세요`}
-        </label>
-
-        {status && (
-          <p role="status" className="mt-4 rounded-xl bg-brand-soft px-4 py-3 font-semibold">
-            {status}
-          </p>
+      <div
+        className={`@container relative mt-5 rounded-[1.75rem] border bg-surface p-4 transition-colors sm:p-6 @3xl:p-8 ${
+          dropping ? 'border-2 border-dashed border-ink bg-brand-soft' : 'border-line'
+        }`}
+      >
+        {dropping && (
+          <p className="pointer-events-none absolute inset-x-0 top-3 z-10 text-center text-[1rem] font-bold">여기에 놓으면 올라가요</p>
         )}
-        {error && (
-          <p role="alert" className="mt-4 rounded-xl border border-ink px-4 py-3 font-semibold">
-            {error}
-          </p>
-        )}
-      </section>
 
-      <section aria-label="올린 사진" className="mt-6">
         {items === null ? (
           <p className="text-ink-muted">사진 불러오는 중…</p>
-        ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line bg-surface px-5 py-8 text-center">
-            <p className="text-ink-muted">
-              아직 올린 사진이 없습니다. 지금은 기본 사진 {clinic.spaces.length}장이 사이트에 보입니다.
-              <br />
-              기본 사진을 여기로 불러오면 한 장씩 지우거나 순서를 바꿀 수 있어요.
-            </p>
-            <button type="button" disabled={!!uploading} onClick={importDefaults} className={`${secondaryCls} mt-5`}>
-              {uploading ? `불러오는 중… ${uploading.done}/${uploading.total}` : `기본 사진 ${Math.min(clinic.spaces.length, MAX_PHOTOS)}장 불러오기`}
-            </button>
-          </div>
+        ) : items.length === 0 && !uploading ? (
+          <Defaults onImport={importDefaults} />
         ) : (
-          <ol className="space-y-4">
-            {items.map((p, i) => (
-              <PhotoRow
-                key={p.id}
-                photo={p}
-                index={i}
-                total={items.length}
-                onChanged={changed}
-                onMove={async (by) => {
-                  const other = items[i + by];
-                  if (!other) return;
-                  try {
-                    const batch = writeBatch(firebase().db);
-                    batch.update(doc(firebase().db, 'photos', p.id), { order: other.order });
-                    batch.update(doc(firebase().db, 'photos', other.id), { order: p.order === other.order ? other.order + by : p.order });
-                    await batch.commit();
-                    await changed('순서를 바꿨습니다.');
-                  } catch (err) {
-                    setError(adminMessage(err));
-                  }
-                }}
-                onError={setError}
-              />
-            ))}
-          </ol>
+          <>
+            {/* 첫 화면 둘러보기 */}
+            <p className="text-eyebrow text-brand-deep">첫 화면 &lsquo;둘러보기&rsquo; · 앞의 {HOME_COUNT}장</p>
+            <div
+              className={
+                collage
+                  ? 'mt-4 grid grid-cols-2 gap-3 @3xl:grid-cols-12 @3xl:grid-rows-[repeat(6,5rem)] @3xl:gap-4 @5xl:grid-rows-[repeat(6,5.75rem)]'
+                  : 'mt-4 grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-4'
+              }
+            >
+              {home.map((p, i) => tile(p, i, collage ? COLLAGE[i] : `aspect-[4/3] ${i === 0 && home.length % 2 === 1 ? 'max-@3xl:col-span-2' : ''}`))}
+              {!collage && pending.map((k) => <PendingTile key={`p${k}`} className="aspect-[4/3]" />)}
+              {!collage && addTile('aspect-[4/3]')}
+            </div>
+            {!collage && (
+              <p className="mt-3 text-[0.875rem] text-ink-muted">{HOME_COUNT}장이 되면 첫 화면처럼 크기가 다른 사진 배치로 바뀌어요.</p>
+            )}
+
+            {/* 나머지 */}
+            {collage && (
+              <>
+                <p className="mt-10 text-eyebrow text-brand-deep">&lsquo;둘러보기 · 장비&rsquo; 페이지에만 보이는 사진</p>
+                <div className="mt-4 grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-4">
+                  {rest.map((p, i) => tile(p, i + HOME_COUNT, 'aspect-[4/3]'))}
+                  {pending.map((k) => (
+                    <PendingTile key={`p${k}`} className="aspect-[4/3]" />
+                  ))}
+                  {addTile('aspect-[4/3]')}
+                </div>
+              </>
+            )}
+          </>
         )}
-      </section>
+      </div>
+      <p className="mt-3 text-[0.875rem] text-ink-muted">
+        가로로 찍은 사진이 잘 어울려요. 올릴 때 자동으로 줄여서 크기는 신경 쓰지 않아도 돼요.
+        <span className="hidden lg:inline"> 사진 파일을 이 칸에 끌어다 놓아도 올라가요.</span>
+      </p>
     </div>
   );
 }
 
-function PhotoRow({
+/** 올린 사진이 없을 때: 지금 보이는 기본 사진 + 불러오기 */
+function Defaults({ onImport }: { onImport: () => void }) {
+  return (
+    <div>
+      <p className="text-[1rem]">
+        아직 올린 사진이 없어서, 지금은 <strong className="font-semibold">기본 사진 {clinic.spaces.length}장</strong>이 사이트에 보여요.
+      </p>
+      <div className="mt-4 grid grid-cols-3 gap-2 opacity-70 @3xl:grid-cols-5">
+        {clinic.spaces.slice(0, 10).map((s) => (
+          <div key={s.src} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-brand-soft">
+            <NextImage src={s.src} alt="" fill sizes="160px" className="object-cover" />
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={onImport} className={`${primaryCls} mt-5 w-full`}>
+        기본 사진 {Math.min(clinic.spaces.length, MAX_PHOTOS)}장 불러와서 고치기
+      </button>
+      <p className="mt-2 text-[0.875rem] text-ink-muted">불러오면 한 장씩 지우거나 순서·이름을 바꿀 수 있어요. 새 사진만 올려도 돼요.</p>
+    </div>
+  );
+}
+
+function PendingTile({ className }: { className: string }) {
+  return (
+    <div className={`flex items-center justify-center rounded-2xl border border-line bg-brand-soft text-[0.9375rem] font-semibold text-ink-muted ${className}`}>
+      <span className="animate-pulse">올리는 중…</span>
+    </div>
+  );
+}
+
+function MenuButton({ children, onClick, disabled }: { children: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="min-h-11 rounded-lg bg-white/95 px-1 text-[0.875rem] font-semibold text-ink disabled:opacity-35"
+    >
+      {children}
+    </button>
+  );
+}
+
+const tool =
+  'inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-black/55 px-2.5 text-[0.875rem] font-semibold text-white backdrop-blur hover:bg-black/75 disabled:opacity-30';
+
+/** 사진 한 장: 사이트와 같은 모양 + 이름표 바로 고치기 + 도구 */
+function PhotoTile({
   photo,
   index,
   total,
-  onChanged,
+  className,
   onMove,
+  onDragStart,
+  onDropHere,
+  onChanged,
   onError,
 }: {
   photo: Photo;
   index: number;
   total: number;
+  className: string;
+  onMove: (by: number) => void;
+  onDragStart: () => void;
+  onDropHere: () => void;
   onChanged: (text: string) => Promise<void>;
-  onMove: (by: number) => Promise<void>;
   onError: (text: string) => void;
 }) {
   const [caption, setCaption] = useState(photo.caption);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const dirty = caption.trim() !== photo.caption;
+  const [over, setOver] = useState(false);
+  /** 폰: '⋯'를 누르면 사진 위에 큰 버튼 */
+  const [menu, setMenu] = useState(false);
+  const replaceRef = useRef<HTMLInputElement>(null);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     try {
       await fn();
     } catch (err) {
-      onError(adminMessage(err));
+      onError(err instanceof Error && err.message === 'too-large' ? '사진이 너무 커서 줄이지 못했어요. 다른 사진으로 해 주세요.' : adminMessage(err));
     } finally {
       setBusy(false);
     }
   };
 
-  const small = 'inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-line bg-surface px-3 text-[0.9375rem] font-semibold hover:border-ink disabled:opacity-40';
+  /** 이름표: 칸을 벗어나면 자동 저장 */
+  const saveCaption = () => {
+    const v = caption.trim().slice(0, CAPTION_MAX);
+    if (v === photo.caption) return;
+    run(async () => {
+      await updateDoc(doc(firebase().db, 'photos', photo.id), { caption: v });
+      await onChanged(`${index + 1}번 사진 이름을 저장했습니다.`);
+    });
+  };
+
+  const pickReplacement = () => replaceRef.current?.click();
+
+  const replace = (file: File | undefined) => {
+    if (!file) return;
+    run(async () => {
+      await updateDoc(doc(firebase().db, 'photos', photo.id), { ...(await imageFields(file)), updatedAt: serverTimestamp() });
+      await onChanged(`${index + 1}번 사진을 바꿨습니다. 이름과 순서는 그대로예요.`);
+    });
+  };
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-line bg-surface">
-      <div className="relative aspect-[4/3] bg-brand-soft">
-        {/* eslint-disable-next-line @next/next/no-img-element -- 관리 화면 미리보기 */}
-        <img src={photoUrl(photo, 'thumb')} alt={photo.caption || `사진 ${index + 1}`} className="absolute inset-0 h-full w-full object-cover" />
-        <span className="absolute top-3 left-3 rounded-full bg-brand px-3 py-1 text-[0.875rem] font-semibold text-on-brand">
-          {index + 1}번{index < 5 ? ' · 첫 화면' : ''}
+    <div
+      draggable={!busy}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        onDragStart();
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        if (e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(false);
+        onDropHere();
+      }}
+      className={`group relative overflow-hidden rounded-2xl bg-brand-soft lg:cursor-grab ${over ? 'ring-4 ring-ink' : ''} ${className}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- 관리 화면 미리보기 */}
+      <img src={photoUrl(photo, 'thumb')} alt={photo.caption || `사진 ${index + 1}`} draggable={false} className="absolute inset-0 h-full w-full object-cover saturate-[0.88]" />
+
+      <span className="absolute top-2.5 left-2.5 rounded-full bg-brand px-2.5 py-1 text-[0.8125rem] font-semibold text-on-brand">
+        {index + 1}
+        {index === 0 ? ' · 대표' : ''}
+      </span>
+
+      {/* 도구: PC는 마우스를 올리면 / 폰은 '⋯' 메뉴 */}
+      <button type="button" aria-label={`${index + 1}번 사진 메뉴`} aria-expanded={menu} onClick={() => setMenu(true)} className={`${tool} absolute top-2 right-2 text-[1.125rem] lg:hidden`}>
+        ⋯
+      </button>
+      <div className="absolute top-2 right-2 hidden gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 lg:flex">
+        <button type="button" aria-label={`${index + 1}번 사진 앞으로`} disabled={busy || index === 0} onClick={() => onMove(-1)} className={tool}>
+          ←
+        </button>
+        <button type="button" aria-label={`${index + 1}번 사진 뒤로`} disabled={busy || index === total - 1} onClick={() => onMove(1)} className={tool}>
+          →
+        </button>
+        <button type="button" disabled={busy} onClick={pickReplacement} className={tool}>
+          바꾸기
+        </button>
+        <button type="button" disabled={busy} onClick={() => setConfirm(true)} className={tool}>
+          지우기
+        </button>
+      </div>
+
+      <input ref={replaceRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={(e) => replace(e.target.files?.[0])} />
+
+      {menu && (
+        <div className="absolute inset-0 z-20 grid grid-cols-2 content-center gap-1.5 bg-black/70 p-2 lg:hidden">
+          <MenuButton disabled={busy || index === 0} onClick={() => (setMenu(false), onMove(-1))}>
+            ← 앞으로
+          </MenuButton>
+          <MenuButton disabled={busy || index === total - 1} onClick={() => (setMenu(false), onMove(1))}>
+            뒤로 →
+          </MenuButton>
+          <MenuButton disabled={busy} onClick={() => (setMenu(false), pickReplacement())}>
+            바꾸기
+          </MenuButton>
+          <MenuButton disabled={busy} onClick={() => (setMenu(false), setConfirm(true))}>
+            지우기
+          </MenuButton>
+          <button type="button" onClick={() => setMenu(false)} className="col-span-2 min-h-10 rounded-lg text-[0.875rem] font-semibold text-white underline">
+            닫기
+          </button>
+        </div>
+      )}
+
+      {/* 이름표: 사이트의 유리 이름표 자리에서 바로 고쳐요 */}
+      <div className="absolute right-3 bottom-3 left-3" onBlur={saveCaption}>
+        <span className="glass inline-block max-w-full rounded-2xl border border-white/70 px-3 py-1 text-[0.875rem] font-semibold text-ink">
+          <Editable
+            label={`${index + 1}번 사진 이름`}
+            value={caption}
+            max={CAPTION_MAX}
+            allowEmpty
+            placeholder="이름 적기"
+            onChange={setCaption}
+            onEnter={() => (document.activeElement as HTMLElement | null)?.blur()}
+            className="[&_textarea]:min-w-[7rem] [&_textarea]:[field-sizing:content]"
+          />
+        </span>
+        <span className="sr-only" aria-live="polite">
+          {busy ? '저장 중' : ''}
         </span>
       </div>
-      <div className="p-4 md:p-5">
-        <label className="block text-[0.9375rem] font-semibold">
-          사진 설명 <span className="font-normal text-ink-muted">(예: 진료실, 콘빔CT · {CAPTION_MAX}자 이내)</span>
-          <input type="text" maxLength={CAPTION_MAX} value={caption} onChange={(e) => setCaption(e.target.value)} className={inputCls} />
-        </label>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {dirty && (
+
+      {busy && <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 text-[0.9375rem] font-semibold">저장 중…</div>}
+
+      {confirm && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/60 p-3 text-center text-white">
+          <p className="text-[1rem] font-semibold">이 사진을 지울까요?</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setConfirm(false)} className={`${secondaryCls} min-h-11 text-ink`}>
+              취소
+            </button>
             <button
               type="button"
               disabled={busy}
               onClick={() =>
                 run(async () => {
-                  await updateDoc(doc(firebase().db, 'photos', photo.id), { caption: caption.trim() });
-                  await onChanged('설명을 저장했습니다.');
+                  await deleteDoc(doc(firebase().db, 'photos', photo.id));
+                  await onChanged('사진을 지웠습니다.');
                 })
               }
-              className={`${primaryCls} min-h-12 flex-1`}
+              className={`${primaryCls} min-h-11`}
             >
-              설명 저장
-            </button>
-          )}
-          <button type="button" aria-label={`${index + 1}번 사진 앞으로`} disabled={busy || index === 0} onClick={() => run(() => onMove(-1))} className={small}>
-            ↑ 앞으로
-          </button>
-          <button type="button" aria-label={`${index + 1}번 사진 뒤로`} disabled={busy || index === total - 1} onClick={() => run(() => onMove(1))} className={small}>
-            ↓ 뒤로
-          </button>
-          {confirm ? (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await deleteDoc(doc(firebase().db, 'photos', photo.id));
-                    await onChanged('사진을 지웠습니다.');
-                  })
-                }
-                className={`${secondaryCls} border-ink`}
-              >
-                {busy ? '지우는 중…' : '정말 지우기'}
-              </button>
-              <button type="button" onClick={() => setConfirm(false)} className={secondaryCls}>
-                취소
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={() => setConfirm(true)} className={secondaryCls}>
               지우기
             </button>
-          )}
+          </div>
         </div>
-      </div>
-    </li>
+      )}
+    </div>
   );
 }
