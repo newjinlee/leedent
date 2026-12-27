@@ -63,7 +63,7 @@ research/                 수집 자료 (clinic-info.md, clinic.json, 사진)
 
 ## 방문 분석
 
-`.env.example`을 `.env.local`로 복사하고 `NEXT_PUBLIC_GA_ID`에 GA4 측정 ID를 넣으면 켜져요. 비워 두면 꺼져 있어요.
+GA4 측정 ID `G-0DFMFH2GY7`(GA 계정 nwjnlee → 속성 leedent-87290 → 스트림 leedent-web)가 코드에 들어 있어서 배포하면 켜져요. 다른 ID를 쓰려면 `NEXT_PUBLIC_GA_ID` 환경변수로 덮어써요. 관리자 화면(/admin)과 개발 중(localhost)에는 꺼져요.
 
 - 전화 버튼 클릭은 `click_call`, 길찾기는 `click_directions`, 네이버 링크는 `click_naver` 이벤트로 기록돼요.
 - 유입 경로는 GA4의 트래픽 획득 보고서에서 볼 수 있어요.
