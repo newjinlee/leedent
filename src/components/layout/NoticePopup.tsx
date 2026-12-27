@@ -3,28 +3,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { notices, type Notice } from '@/data/notices';
 import { popupRange, popupText, type Closure } from '@/lib/closures';
+import { monthsBetween } from '@/lib/closure-calendar';
+import { kstDate } from '@/lib/dates';
 import { useClosures } from '@/components/common/ClosuresProvider';
+import MonthCalendar, { CalendarLegend } from '@/components/common/MonthCalendar';
 
 const HIDE_KEY = (id: string) => `leedent-notice-hide-${id}`;
 
-/** 한국 시간 기준 YYYY-MM-DD */
-function todayKST() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
-}
+/** 팝업 한 건. 휴진 공지면 calendar 에 휴진 기간이 들어 있어 그 달 달력을 같이 보여줘요 */
+export type PopupNotice = Notice & { calendar?: { start: string; end: string } };
 
 /** 임시 휴진 → 팝업 공지: 원장님이 정한 팝업 기간 (기본: 휴진 14일 전 ~ 마지막 날) */
-function closureNotices(closures: readonly Closure[]): Notice[] {
-  return closures.flatMap((c) => {
-    const range = popupRange(c);
-    if (!range) return [];
-    return [{ id: `closure-${c.id}`, ...popupText(c), startDate: range.start, endDate: range.end }];
-  });
+export function closureNotice(c: Closure): PopupNotice | null {
+  const range = popupRange(c);
+  if (!range) return null;
+  return { id: `closure-${c.id}`, ...popupText(c), startDate: range.start, endDate: range.end, calendar: { start: c.start, end: c.end } };
 }
 
-function findActiveNotice(closures: readonly Closure[]): Notice | null {
-  const today = todayKST();
-  const all = [...closureNotices(closures).sort((a, b) => a.endDate.localeCompare(b.endDate)), ...notices];
-  for (const n of all) {
+function findActiveNotice(closures: readonly Closure[]): PopupNotice | null {
+  const today = kstDate();
+  const fromClosures = closures.flatMap((c) => closureNotice(c) ?? []).sort((a, b) => a.endDate.localeCompare(b.endDate));
+  for (const n of [...fromClosures, ...notices] as PopupNotice[]) {
     if (n.startDate > today || n.endDate < today) continue;
     try {
       if (localStorage.getItem(HIDE_KEY(n.id)) === today) continue;
@@ -36,10 +35,9 @@ function findActiveNotice(closures: readonly Closure[]): Notice | null {
   return null;
 }
 
-/** 휴진 안내 팝업. 원장님이 /admin 에서 등록한 임시 휴진 + src/data/notices.ts 의 공지를 보여줘요. 네이티브 <dialog> 라 포커스 가두기·Esc 닫기가 기본 동작해요. */
+/** 휴진 안내 팝업. 원장님이 /admin 에서 등록한 임시 휴진 + src/data/notices.ts 의 공지를 보여줘요. */
 export default function NoticePopup() {
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [notice, setNotice] = useState<PopupNotice | null>(null);
   const closures = useClosures();
 
   useEffect(() => {
@@ -48,45 +46,93 @@ export default function NoticePopup() {
     return () => window.clearTimeout(t);
   }, [closures]);
 
-  useEffect(() => {
-    if (notice && !dialogRef.current?.open) dialogRef.current?.showModal();
-  }, [notice]);
-
   if (!notice) return null;
-
-  const close = () => {
-    dialogRef.current?.close();
-    setNotice(null);
-  };
 
   const hideToday = () => {
     try {
-      localStorage.setItem(HIDE_KEY(notice.id), todayKST());
+      localStorage.setItem(HIDE_KEY(notice.id), kstDate());
     } catch {
       /* 저장이 안 돼도 닫기는 동작 */
     }
-    close();
+    setNotice(null);
   };
+
+  return <NoticeDialog notice={notice} closures={closures} onClose={() => setNotice(null)} onHideToday={hideToday} />;
+}
+
+/**
+ * 팝업 화면 자체. 방문자 팝업과 관리자 '실제 팝업 미리보기'가 같은 걸 써요.
+ * 네이티브 <dialog> 라 포커스 가두기·Esc 닫기가 기본 동작해요.
+ */
+export function NoticeDialog({
+  notice,
+  closures,
+  onClose,
+  onHideToday,
+  previewLabel,
+}: {
+  notice: PopupNotice;
+  closures: readonly Closure[];
+  onClose: () => void;
+  onHideToday?: () => void;
+  /** 관리자 미리보기일 때 위에 띄우는 표시 */
+  previewLabel?: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const today = kstDate();
+
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (el && !el.open) el.showModal();
+    // showModal 은 첫 버튼('오늘 하루 보지 않기')에 포커스를 줘서, '닫기'로 옮겨요
+    closeRef.current?.focus();
+  }, []);
+
+  const close = () => {
+    dialogRef.current?.close();
+  };
+
+  const months = notice.calendar ? monthsBetween(notice.calendar.start, notice.calendar.end) : [];
 
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="notice-title"
-      onClose={() => setNotice(null)}
-      className="m-auto mb-0 w-full max-w-none rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-black/50 md:mb-auto md:max-w-[28rem] md:rounded-3xl"
+      onClose={onClose}
+      className="m-auto mb-0 max-h-[92svh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-black/50 md:mb-auto md:max-w-[28rem] md:rounded-3xl"
     >
+      {previewLabel && (
+        <p className="bg-ink px-6 py-2 text-center text-[0.875rem] font-semibold text-paper md:px-8">{previewLabel}</p>
+      )}
       <div className="px-6 pt-7 pb-5 md:px-8 md:pt-8">
         <p className="text-eyebrow text-brand-deep">안내</p>
         <h2 id="notice-title" className="mt-1 text-h3">
           {notice.title}
         </h2>
         <p className="mt-3 whitespace-pre-line text-body text-ink">{notice.body}</p>
+
+        {months.length > 0 && (
+          <div className="mt-5 space-y-5 rounded-2xl border border-line p-3 sm:p-4">
+            {months.map((ym) => (
+              <MonthCalendar key={ym} ym={ym} closures={closures} today={today} />
+            ))}
+            <CalendarLegend />
+          </div>
+        )}
       </div>
-      <div className="pb-safe grid grid-cols-2 border-t border-line">
-        <button type="button" onClick={hideToday} className="min-h-14 text-button font-medium text-ink-muted">
+      <div className="pb-safe sticky bottom-0 grid grid-cols-2 border-t border-line bg-surface">
+        <button
+          type="button"
+          onClick={() => {
+            onHideToday?.();
+            close();
+          }}
+          className="min-h-14 text-button font-medium text-ink-muted"
+        >
           오늘 하루 보지 않기
         </button>
-        <button type="button" onClick={close} autoFocus className="min-h-14 border-l border-line text-button">
+        <button ref={closeRef} type="button" onClick={close} className="min-h-14 border-l border-line text-button">
           닫기
         </button>
       </div>

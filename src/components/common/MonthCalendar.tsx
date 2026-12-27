@@ -1,0 +1,188 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { useSiteContent } from '@/components/common/SiteContentProvider';
+import { dayAria, dayInfo, monthGrid, type DayInfo } from '@/lib/closure-calendar';
+import type { Closure } from '@/lib/closures';
+
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+/**
+ * 한 달 달력. 정기 휴진(목·일)·공휴일·공휴일 있는 주의 목요일 진료는 자동으로, 원장님이 등록한 휴진은 closures 로 표시해요.
+ * - size 'sm': 방문자 휴진 팝업 안 (보기 전용)
+ * - size 'lg': 관리자 휴진 달력 (onDayClick 으로 날짜 선택)
+ */
+export default function MonthCalendar({
+  ym,
+  closures,
+  size = 'sm',
+  today,
+  selected,
+  onDayClick,
+  disabled,
+  nav,
+  caption,
+}: {
+  /** 'YYYY-MM' */
+  ym: string;
+  closures: readonly Closure[];
+  size?: 'sm' | 'lg';
+  today?: string;
+  selected?: ReadonlySet<string>;
+  onDayClick?: (ymd: string, info: DayInfo) => void;
+  disabled?: (ymd: string, info: DayInfo) => boolean;
+  /** 제목 양옆 이전/다음 달 버튼 자리 */
+  nav?: { prev?: ReactNode; next?: ReactNode };
+  caption?: string;
+}) {
+  const { rows } = useSiteContent();
+  const [y, m] = ym.split('-').map(Number);
+  const lg = size === 'lg';
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2">
+        {nav?.prev ?? <span />}
+        <p className={`font-bold tabular ${lg ? 'text-[1.25rem]' : 'text-[1rem]'}`} aria-live="polite">
+          {y}년 {m}월
+        </p>
+        {nav?.next ?? <span />}
+      </div>
+      <table className={`w-full table-fixed border-separate ${lg ? 'mt-3 border-spacing-1' : 'mt-2 border-spacing-0.5'}`}>
+        <caption className="sr-only">{caption ?? `${y}년 ${m}월 진료·휴진 달력`}</caption>
+        <thead>
+          <tr>
+            {WEEK.map((w, i) => (
+              <th
+                key={w}
+                scope="col"
+                className={`pb-1 text-center font-semibold ${lg ? 'text-[0.9375rem]' : 'text-[0.75rem]'} ${
+                  i === 0 ? 'text-brand-deep' : 'text-ink-muted'
+                }`}
+              >
+                {w}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {monthGrid(ym).map((week, wi) => (
+            <tr key={wi}>
+              {week.map((d, di) => {
+                if (!d) return <td key={di} />;
+                const info = dayInfo(d, closures, rows);
+                const isSel = selected?.has(d) ?? false;
+                const off = disabled?.(d, info) ?? false;
+                const label = dayAria(d, info) + (isSel ? ', 선택함' : '') + (d === today ? ', 오늘' : '');
+                const cell = <DayCell d={d} info={info} lg={lg} selected={isSel} today={d === today} muted={off} />;
+                return (
+                  <td key={di} className="p-0 align-top">
+                    {onDayClick ? (
+                      <button
+                        type="button"
+                        aria-label={label}
+                        aria-pressed={isSel}
+                        disabled={off}
+                        onClick={() => onDayClick(d, info)}
+                        className="block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-deep disabled:cursor-not-allowed"
+                      >
+                        {cell}
+                      </button>
+                    ) : (
+                      <span role="img" aria-label={label} className="block">
+                        {cell}
+                      </span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DayCell({
+  d,
+  info,
+  lg,
+  selected,
+  today,
+  muted,
+}: {
+  d: string;
+  info: DayInfo;
+  lg: boolean;
+  selected: boolean;
+  today: boolean;
+  muted: boolean;
+}) {
+  const n = Number(d.slice(8));
+  const ruleOff = info.kind === 'holiday' || info.kind === 'regular';
+  const tone = selected
+    ? 'border-2 border-ink bg-brand-soft text-ink'
+    : info.kind === 'closure'
+      ? 'border border-transparent bg-brand text-on-brand'
+      : ruleOff
+        ? 'border border-transparent bg-paper text-ink-muted'
+        : 'border border-line bg-surface text-ink';
+  const ring = today ? 'outline-2 outline-offset-1 outline-ink' : '';
+  const dim = muted && !selected && info.kind !== 'closure' ? 'opacity-45' : '';
+  const numColor = info.kind === 'holiday' && !selected ? 'text-brand-deep' : '';
+
+  if (!lg) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`flex h-9 flex-col items-center justify-center rounded-md text-[0.875rem] leading-none tabular ${tone} ${ring} ${
+          info.kind === 'closure' ? 'font-bold' : ruleOff ? '' : 'font-semibold'
+        }`}
+      >
+        <span className={numColor}>{n}</span>
+      </span>
+    );
+  }
+
+  const small =
+    selected ? '휴진 선택' : info.kind === 'open' ? (info.holidayWeek ? '진료' : '') : info.kind === 'regular' ? '정기 휴진' : info.label;
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex min-h-16 flex-col justify-between rounded-lg px-1.5 py-1.5 sm:min-h-20 sm:px-2 ${tone} ${ring} ${dim}`}
+    >
+      <span className={`text-[1rem] font-bold tabular sm:text-[1.0625rem] ${numColor}`}>{n}</span>
+      {small && (
+        <span className="line-clamp-2 text-[0.6875rem] leading-tight font-semibold break-keep sm:text-[0.75rem]">{small}</span>
+      )}
+    </span>
+  );
+}
+
+/** 달력 아래 범례 */
+export function CalendarLegend({ size = 'sm', withSelected = false }: { size?: 'sm' | 'lg'; withSelected?: boolean }) {
+  const dot = 'inline-block size-3.5 shrink-0 rounded';
+  return (
+    <ul className={`flex flex-wrap gap-x-4 gap-y-1.5 text-ink-muted ${size === 'lg' ? 'text-[0.9375rem]' : 'text-[0.8125rem]'}`}>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className={`${dot} bg-brand`} />
+        휴진
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className={`${dot} border border-line bg-paper`} />
+        정기 휴진 · 공휴일
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className={`${dot} border border-line bg-surface`} />
+        진료
+      </li>
+      {withSelected && (
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`${dot} border-2 border-ink bg-brand-soft`} />
+          새로 고른 날
+        </li>
+      )}
+    </ul>
+  );
+}

@@ -1,6 +1,8 @@
 'use client';
 
-import { DEFAULT_POPUP_LEAD_DAYS, popupText } from '@/lib/closures';
+import { useState } from 'react';
+import { NoticeDialog } from '@/components/layout/NoticePopup';
+import { DEFAULT_POPUP_LEAD_DAYS, popupText, type Closure } from '@/lib/closures';
 import { addDays, daysInclusive, formatRange, isYmd, kstDate } from '@/lib/dates';
 import { inputCls } from './admin-ui';
 
@@ -38,19 +40,23 @@ export function popupFields(p: PopupValue) {
 
 /**
  * 휴진 팝업 설정: 띄울지, 언제부터 언제까지.
- * 빠른 선택(1주 전부터 등) + 날짜 직접 고르기 + 미리보기
+ * 빠른 선택(1주 전부터 등) + 날짜 직접 고르기 + 미리보기(방문자에게 뜨는 팝업 그대로)
  */
 export default function PopupFields({
   value,
   onChange,
   closure,
   idPrefix,
+  otherClosures = [],
 }: {
   value: PopupValue;
   onChange: (v: PopupValue) => void;
   closure: { start: string; end: string; reason: string; note?: string };
   idPrefix: string;
+  /** 미리보기 달력에 같이 표시할 다른 휴진 */
+  otherClosures?: readonly Closure[];
 }) {
+  const [previewOpen, setPreviewOpen] = useState(false);
   const today = kstDate();
   const ok = popupValid(value);
   const preview = popupText(closure);
@@ -127,11 +133,35 @@ export default function PopupFields({
                 <p className="mt-1 text-ink-muted">휴진이 끝나기 전에 팝업이 먼저 내려갑니다.</p>
               )}
               {/* 미리보기: 실제 팝업과 같은 문구 */}
-              <div className="mt-3 rounded-xl border border-line bg-surface p-4" aria-label="팝업 미리보기">
-                <p className="text-caption text-brand-deep">미리보기</p>
+              <div className="mt-3 rounded-xl border border-line bg-surface p-4" aria-label="팝업 문구 미리보기">
+                <p className="text-caption text-brand-deep">팝업 문구</p>
                 <p className="mt-1 text-[1.0625rem] font-bold">{preview.title}</p>
                 <p className="mt-1 whitespace-pre-line text-[0.9375rem]">{preview.body}</p>
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-ink bg-surface px-5 text-button hover:bg-brand-soft"
+                >
+                  방문자에게 보이는 팝업 미리보기
+                </button>
               </div>
+              {previewOpen && (
+                <NoticeDialog
+                  previewLabel="미리보기 · 방문자에게는 이렇게 보여요"
+                  notice={{
+                    id: `preview-${idPrefix}`,
+                    ...preview,
+                    startDate: value.start,
+                    endDate: value.end,
+                    calendar: { start: closure.start, end: closure.end },
+                  }}
+                  closures={[
+                    ...otherClosures.filter((c) => c.id !== `draft` && !(c.start === closure.start && c.end === closure.end)),
+                    { id: 'draft', ...closure },
+                  ]}
+                  onClose={() => setPreviewOpen(false)}
+                />
+              )}
             </div>
           ) : (
             <p role="alert" className="mt-3 font-semibold">

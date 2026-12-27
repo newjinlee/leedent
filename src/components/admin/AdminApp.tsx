@@ -2,10 +2,13 @@
 
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { addDoc, collection, deleteDoc, deleteField, doc, getDocs, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { refreshSite } from '@/app/admin/actions';
 import { CLOSURE_REASONS, popupRange, type Closure } from '@/lib/closures';
+import { addMonths, groupRuns, type DayInfo } from '@/lib/closure-calendar';
 import { daysInclusive, formatRange, isYmd, kstDate } from '@/lib/dates';
+import MonthCalendar, { CalendarLegend } from '@/components/common/MonthCalendar';
+import { useSiteContent } from '@/components/common/SiteContentProvider';
 import { firebase, firebaseConfigured } from '@/lib/firebase-client';
 import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
 import ContentEditor from './ContentEditor';
@@ -17,7 +20,7 @@ const primary = primaryCls;
 const secondary = secondaryCls;
 const message = adminMessage;
 
-/** 원장님 관리 화면: 로그인 → [휴진 관리 | 문구 수정] */
+/** 원장님 관리 화면: 로그인 → [휴진 관리 | 문구 수정 | 사진] */
 export default function AdminApp() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
 
@@ -172,24 +175,48 @@ function ClosuresPanel({ user }: { user: User }) {
     await load();
     await refreshSite();
   };
+  /** 달력에서 이미 등록된 휴진을 누르면 아래 목록에서 그 줄로 이동 */
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
   return (
     <div>
-      <ClosureForm user={user} onSaved={changed} />
+      <ClosureForm user={user} items={items ?? []} onSaved={changed} onPick={(c) => setFocus((f) => ({ id: c.id, n: (f?.n ?? 0) + 1 }))} />
       {loadError && (
         <p role="alert" className="mt-6 rounded-xl bg-brand-soft px-4 py-3 font-semibold">
           {loadError}
         </p>
       )}
-      <ClosureList items={items} onDeleted={changed} />
+      <ClosureList items={items} onDeleted={changed} focus={focus} />
     </div>
   );
 }
 
-function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<void> }) {
+/** 달력 칸 버튼 (이전·다음 달) */
+const navBtn =
+  'inline-flex size-12 items-center justify-center rounded-xl border border-line bg-surface text-[1.25rem] font-bold hover:border-ink disabled:opacity-30';
+
+/**
+ * 휴진 등록: 달력에서 날짜를 눌러 고르고 → 사유 → 팝업 설정 → 저장.
+ * - 목·일·공휴일은 원래 쉬는 날이라 회색으로 자동 표시되고 고를 필요가 없어요
+ * - 고른 날 사이에 원래 쉬는 날만 끼어 있으면 한 건으로 이어서 저장해요 (예: 토 + 월 → 토~월)
+ * - 이미 등록된 휴진(색칠된 날)을 누르면 아래 목록에서 그 휴진을 찾아 줘요
+ */
+function ClosureForm({
+  user,
+  items,
+  onSaved,
+  onPick,
+}: {
+  user: User;
+  items: Closure[];
+  onSaved: () => Promise<void>;
+  onPick: (c: Closure) => void;
+}) {
   const today = kstDate();
-  const [start, setStart] = useState(today);
-  const [end, setEnd] = useState(today);
+  const thisMonth = today.slice(0, 7);
+  const { rows } = useSiteContent();
+  const [ym, setYm] = useState(thisMonth);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [reason, setReason] = useState<string>(CLOSURE_REASONS[0]);
   const [custom, setCustom] = useState('');
   const [note, setNote] = useState('');
@@ -197,22 +224,31 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
-  /** 휴진 날짜를 바꾸면, 팝업 기간을 직접 고치지 않았을 때만 기본값(2주 전 ~ 마지막 날)으로 따라가요 */
-  const changeDates = (nextStart: string, nextEnd: string) => {
-    setStart(nextStart);
-    setEnd(nextEnd);
-    if (!popup.touched && isYmd(nextStart) && isYmd(nextEnd)) setPopup({ ...defaultPopup(nextStart, nextEnd), on: popup.on });
+  const runs = useMemo(() => groupRuns(selected, items, rows), [selected, items, rows]);
+  const span = runs.length ? { start: runs[0].start, end: runs[runs.length - 1].end } : null;
+
+  /** 날짜를 바꾸면, 팝업 기간을 직접 고치지 않았을 때만 기본값(2주 전 ~ 마지막 날)으로 따라가요 */
+  const applySelection = (next: Set<string>) => {
+    setSelected(next);
+    setStatus(null);
+    const r = groupRuns(next, items, rows);
+    if (r.length && !popup.touched) setPopup({ ...defaultPopup(r[0].start, r[r.length - 1].end), on: popup.on });
+  };
+
+  const clickDay = (d: string, info: DayInfo) => {
+    if (info.kind === 'closure') {
+      onPick(info.closure);
+      return;
+    }
+    const next = new Set(selected);
+    if (next.has(d)) next.delete(d);
+    else next.add(d);
+    applySelection(next);
   };
 
   const finalReason = reason === '직접 입력' ? custom.trim() : reason;
   const valid =
-    isYmd(start) &&
-    isYmd(end) &&
-    end >= start &&
-    finalReason.length > 0 &&
-    finalReason.length <= 30 &&
-    note.length <= 200 &&
-    popupValid(popup);
+    runs.length > 0 && finalReason.length > 0 && finalReason.length <= 30 && note.length <= 200 && popupValid(popup);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -220,18 +256,26 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
     setBusy(true);
     setStatus(null);
     try {
-      await addDoc(collection(firebase().db, 'closures'), {
-        start,
-        end,
-        reason: finalReason,
-        ...(note.trim() ? { note: note.trim() } : {}),
-        ...popupFields(popup),
-        createdAt: serverTimestamp(),
-        updatedBy: user.email ?? '',
+      for (const r of runs) {
+        // 팝업 기간을 직접 정했으면 모든 건에 같게, 아니면 건마다 기본값
+        const p = popup.on && !popup.touched ? { ...defaultPopup(r.start, r.end), on: true } : popup;
+        await addDoc(collection(firebase().db, 'closures'), {
+          start: r.start,
+          end: r.end,
+          reason: finalReason,
+          ...(note.trim() ? { note: note.trim() } : {}),
+          ...popupFields(p),
+          createdAt: serverTimestamp(),
+          updatedBy: user.email ?? '',
+        });
+      }
+      setStatus({
+        ok: true,
+        text: `저장했습니다. ${runs.map((r) => formatRange(r.start, r.end)).join(', ')} 휴진이 사이트에 곧 표시됩니다.`,
       });
-      setStatus({ ok: true, text: `저장했습니다. ${formatRange(start, end)} 휴진이 사이트에 곧 표시됩니다.` });
+      setSelected(new Set());
       setNote('');
-      setPopup(defaultPopup(start, end));
+      setPopup(defaultPopup(today, today));
       await onSaved();
     } catch (err) {
       setStatus({ ok: false, text: message(err) });
@@ -241,27 +285,73 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
   };
 
   return (
-    <form onSubmit={submit} aria-labelledby="new-closure" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-6 md:p-8">
+    <form onSubmit={submit} aria-labelledby="new-closure" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6 md:p-8">
       <h2 id="new-closure" className="text-h3 font-bold">
         휴진 등록
       </h2>
+      <p className="mt-2 text-[1rem] text-ink-muted">
+        쉬는 날을 달력에서 눌러 주세요. 다시 누르면 취소됩니다. 목요일·일요일·공휴일은 원래 쉬는 날이라 회색으로 자동 표시돼요.
+      </p>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
-        <label className="block text-[1rem] font-semibold">
-          시작일
-          <input
-            type="date"
-            required
-            value={start}
-            onChange={(e) => changeDates(e.target.value, end < e.target.value ? e.target.value : end)}
-            className={input}
-          />
-        </label>
-        <label className="block text-[1rem] font-semibold">
-          마지막 날
-          <input type="date" required min={start} value={end} onChange={(e) => changeDates(start, e.target.value)} className={input} />
-        </label>
+      <div className="mt-5">
+        <MonthCalendar
+          ym={ym}
+          size="lg"
+          closures={items}
+          today={today}
+          selected={selected}
+          onDayClick={clickDay}
+          disabled={(d, info) => d < today || info.kind === 'holiday' || info.kind === 'regular'}
+          caption="휴진 날짜 고르기"
+          nav={{
+            prev: (
+              <button
+                type="button"
+                aria-label="이전 달"
+                disabled={ym <= thisMonth}
+                onClick={() => setYm(addMonths(ym, -1))}
+                className={navBtn}
+              >
+                ‹
+              </button>
+            ),
+            next: (
+              <button
+                type="button"
+                aria-label="다음 달"
+                disabled={ym >= addMonths(thisMonth, 12)}
+                onClick={() => setYm(addMonths(ym, 1))}
+                className={navBtn}
+              >
+                ›
+              </button>
+            ),
+          }}
+        />
+        <div className="mt-3">
+          <CalendarLegend size="lg" withSelected />
+        </div>
+        <p className="mt-2 text-[0.875rem] text-ink-muted">색칠된 날(이미 등록한 휴진)을 누르면 아래 목록에서 바로 찾아 드려요.</p>
       </div>
+
+      {runs.length > 0 ? (
+        <div className="mt-6 rounded-xl bg-paper px-4 py-3 text-[1rem]">
+          <p className="font-semibold">고른 휴진</p>
+          <ul className="mt-1 space-y-0.5">
+            {runs.map((r) => (
+              <li key={r.start}>
+                <strong className="font-semibold">{formatRange(r.start, r.end)}</strong> · {daysInclusive(r.start, r.end)}일
+              </li>
+            ))}
+          </ul>
+          {runs.length > 1 && <p className="mt-1 text-caption text-ink-muted">떨어진 날짜라 휴진 {runs.length}건으로 나눠 저장됩니다.</p>}
+          <button type="button" onClick={() => applySelection(new Set())} className="mt-2 text-[0.9375rem] font-semibold underline underline-offset-4">
+            고른 날짜 모두 지우기
+          </button>
+        </div>
+      ) : (
+        <p className="mt-6 rounded-xl bg-paper px-4 py-3 text-[1rem] text-ink-muted">아직 고른 날짜가 없습니다.</p>
+      )}
 
       <fieldset className="mt-6">
         <legend className="text-[1rem] font-semibold">사유</legend>
@@ -296,35 +386,48 @@ function ClosureForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
         />
       </label>
 
-      <div className="mt-8 border-t border-line pt-6">
-        <PopupFields
-          idPrefix="new"
-          value={popup}
-          onChange={setPopup}
-          closure={{ start, end, reason: finalReason || '임시', note: note.trim() || undefined }}
-        />
-      </div>
-
-      {valid && (
-        <p className="mt-6 rounded-xl bg-paper px-4 py-3 text-[1rem]">
-          <strong className="font-semibold">{formatRange(start, end)}</strong> · {daysInclusive(start, end)}일 · {finalReason}
-          {start < today && <span className="block text-caption text-ink-muted">지난 날짜가 포함되어 있습니다.</span>}
-        </p>
+      {span && (
+        <div className="mt-8 border-t border-line pt-6">
+          <PopupFields
+            idPrefix="new"
+            value={popup}
+            onChange={setPopup}
+            closure={{ start: span.start, end: span.end, reason: finalReason || '임시', note: note.trim() || undefined }}
+            otherClosures={items}
+          />
+        </div>
       )}
+
       {status && (
-        <p role="status" className={`mt-4 rounded-xl px-4 py-3 font-semibold ${status.ok ? 'bg-brand-soft' : 'border border-ink'}`}>
+        <p role="status" className={`mt-6 rounded-xl px-4 py-3 font-semibold ${status.ok ? 'bg-brand-soft' : 'border border-ink'}`}>
           {status.text}
         </p>
       )}
       <button type="submit" disabled={!valid || busy} className={`${primary} mt-6 w-full`}>
-        {busy ? '저장 중…' : '휴진 저장'}
+        {busy ? '저장 중…' : runs.length > 1 ? `휴진 ${runs.length}건 저장` : '휴진 저장'}
       </button>
     </form>
   );
 }
 
-function ClosureList({ items, onDeleted }: { items: Closure[] | null; onDeleted: () => Promise<void> }) {
+function ClosureList({
+  items,
+  onDeleted,
+  focus,
+}: {
+  items: Closure[] | null;
+  onDeleted: () => Promise<void>;
+  focus: { id: string; n: number } | null;
+}) {
+  const focusId = focus?.id ?? null;
   const today = kstDate();
+  // 달력에서 고른 휴진으로 스크롤 (지난 휴진이면 접힌 목록을 펼쳐요)
+  useEffect(() => {
+    if (!focus) return;
+    const el = document.getElementById(`closure-${focus.id}`);
+    el?.closest('details')?.setAttribute('open', '');
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [focus]);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -352,7 +455,11 @@ function ClosureList({ items, onDeleted }: { items: Closure[] | null; onDeleted:
     const range = popupRange(c);
     const showing = range && range.start <= today && today <= range.end;
     return (
-      <li key={c.id} className="border-b border-line py-4">
+      <li
+        key={c.id}
+        id={`closure-${c.id}`}
+        className={`border-b border-line py-4 ${focusId === c.id ? '-mx-3 rounded-xl bg-brand-soft px-3' : ''}`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>
             <strong className="block text-[1.0625rem] font-semibold">{formatRange(c.start, c.end)}</strong>
@@ -395,6 +502,7 @@ function ClosureList({ items, onDeleted }: { items: Closure[] | null; onDeleted:
         {editId === c.id && (
           <PopupEditor
             closure={c}
+            others={items}
             onDone={async (changed) => {
               setEditId(null);
               if (changed) await onDeleted();
@@ -432,7 +540,15 @@ function ClosureList({ items, onDeleted }: { items: Closure[] | null; onDeleted:
 }
 
 /** 이미 등록한 휴진의 팝업 기간만 고치기 */
-function PopupEditor({ closure, onDone }: { closure: Closure; onDone: (changed: boolean) => Promise<void> }) {
+function PopupEditor({
+  closure,
+  others,
+  onDone,
+}: {
+  closure: Closure;
+  others: readonly Closure[];
+  onDone: (changed: boolean) => Promise<void>;
+}) {
   const range = popupRange(closure);
   const [value, setValue] = useState<PopupValue>(() =>
     range ? { on: true, start: range.start, end: range.end, touched: true } : { ...defaultPopup(closure.start, closure.end), on: false },
@@ -460,7 +576,7 @@ function PopupEditor({ closure, onDone }: { closure: Closure; onDone: (changed: 
 
   return (
     <div className="mt-4 rounded-2xl border border-line bg-paper p-4 md:p-5">
-      <PopupFields idPrefix={`edit-${closure.id}`} value={value} onChange={setValue} closure={closure} />
+      <PopupFields idPrefix={`edit-${closure.id}`} value={value} onChange={setValue} closure={closure} otherClosures={others} />
       {error && (
         <p role="alert" className="mt-3 font-semibold">
           {error}
