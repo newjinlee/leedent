@@ -137,5 +137,7 @@ GA4 측정 ID `G-0DFMFH2GY7`(GA 계정 nwjnlee → 속성 leedent-87290 → 스�
 - 지역 검색어: 진접 치과 · 남양주 치과 · 장현리 치과 · 장현 치과 (`src/data/seo.ts`). 제목·설명·본문(푸터·오시는 길)·구조화 데이터에 지역 이름이 자연스럽게 들어가 있어요. 같은 말을 억지로 반복하지 않아요.
 - 구조화 데이터(schema.org): 첫 화면에 `Dentist`(주소·좌표·진료시간·임시 휴진·원장·진료 분야, `src/components/home/ClinicJsonLd.tsx`), 진료과목 페이지에 `FAQPage`(원장님이 고친 자주 묻는 질문 그대로). 진료시간·휴진은 /admin 값으로 자동.
 - `/llms.txt`: AI 검색이 먼저 읽을 병원 요약 (`src/app/llms.txt/route.ts`), 1분마다 최신 값으로.
+- 구글 서치 콘솔 소유 확인 파일: `public/google020a59df047c8d8e.html` (지우면 확인이 풀려요). Bing 웹마스터 도구는 서치 콘솔에서 가져와 연결.
+- IndexNow (Bing → ChatGPT 검색): 배포가 끝나면 `netlify/functions/deploy-succeeded.mts` 가 사이트맵 주소들을 자동으로 알려요. 키 파일 `public/818e496b7809b14b47a256f94d53715b.txt` 은 지우지 마세요. Netlify 함수 로그에 `IndexNow 200/202` 가 보이면 정상.
 - 사이트 밖이 더 중요해요: 네이버 플레이스(진료시간·휴진·사진·키워드), 네이버 서치어드바이저에 사이트맵 제출, 구글 비즈니스 프로필. 이름·주소·전화를 어디서나 똑같이.
 
