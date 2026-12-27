@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...treatments.map((t) => `/treatments/${t.slug}`),
     '/guide',
     '/location',
+    '/privacy',
   ];
   return paths.map((path) => ({ url: new URL(path, SITE_URL).href }));
 }

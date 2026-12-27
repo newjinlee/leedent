@@ -89,7 +89,12 @@ export default async function Footer() {
             {clinic.name} · 대표자 {clinic.business.representative} · 사업자등록번호 {clinic.business.registrationNumber}
           </p>
           <p className="mt-1">{clinic.address.road}</p>
-          <p className="mt-1">© {year} {clinic.name}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href="/privacy" className="inline-flex min-h-11 items-center font-bold text-paper underline-offset-4 hover:underline">
+              개인정보처리방침
+            </Link>
+            <span>© {year} {clinic.name}</span>
+          </p>
         </div>
       </Container>
     </footer>
