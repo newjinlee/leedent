@@ -7,7 +7,7 @@ import { getSiteContent } from '@/lib/site-content-server';
 
 export default async function Footer() {
   const content = await getSiteContent();
-  const hours = summarizeHours(content.hours);
+  const hours = summarizeHours(content.hours, content.schedule);
   const year = new Date().getFullYear();
   const linkCls = 'inline-flex min-h-11 items-center underline-offset-4 hover:underline';
 

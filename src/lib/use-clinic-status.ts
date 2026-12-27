@@ -12,16 +12,16 @@ import { kstDate } from './dates';
  */
 export function useClinicStatus() {
   const closures = useClosures();
-  const { rows } = useSiteContent();
+  const { rows, schedule } = useSiteContent();
   const [state, setState] = useState<{ status: ClinicStatus; day: number; ymd: string } | null>(null);
   useEffect(() => {
-    const tick = () => setState({ status: getClinicStatus(new Date(), closures, rows), day: nowInSeoul().day, ymd: kstDate() });
+    const tick = () => setState({ status: getClinicStatus(new Date(), closures, rows, schedule), day: nowInSeoul().day, ymd: kstDate() });
     const first = window.setTimeout(tick, 0);
     const id = window.setInterval(tick, 60_000);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(id);
     };
-  }, [closures, rows]);
+  }, [closures, rows, schedule]);
   return state;
 }

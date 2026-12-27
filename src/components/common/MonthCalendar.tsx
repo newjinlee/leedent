@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { useSiteContent } from '@/components/common/SiteContentProvider';
 import { dayAria, dayInfo, monthGrid, type DayInfo } from '@/lib/closure-calendar';
 import type { Closure } from '@/lib/closures';
+import type { DayHours } from '@/data/clinic';
+import type { ScheduleRules } from '@/lib/site-content';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -22,6 +24,8 @@ export default function MonthCalendar({
   disabled,
   nav,
   caption,
+  rows: rowsProp,
+  schedule: scheduleProp,
 }: {
   /** 'YYYY-MM' */
   ym: string;
@@ -34,8 +38,13 @@ export default function MonthCalendar({
   /** 제목 양옆 이전/다음 달 버튼 자리 */
   nav?: { prev?: ReactNode; next?: ReactNode };
   caption?: string;
+  /** 관리자 화면처럼 방금 고친 값으로 그릴 때 (없으면 사이트 값) */
+  rows?: readonly DayHours[];
+  schedule?: ScheduleRules;
 }) {
-  const { rows } = useSiteContent();
+  const site = useSiteContent();
+  const rows = rowsProp ?? site.rows;
+  const schedule = scheduleProp ?? site.schedule;
   const [y, m] = ym.split('-').map(Number);
   const lg = size === 'lg';
 
@@ -70,7 +79,7 @@ export default function MonthCalendar({
             <tr key={wi}>
               {week.map((d, di) => {
                 if (!d) return <td key={di} />;
-                const info = dayInfo(d, closures, rows);
+                const info = dayInfo(d, closures, rows, schedule);
                 const isSel = selected?.has(d) ?? false;
                 const off = disabled?.(d, info) ?? false;
                 const label = dayAria(d, info) + (isSel ? ', 선택함' : '') + (d === today ? ', 오늘' : '');
@@ -129,6 +138,7 @@ function DayCell({
         ? 'border border-transparent bg-paper text-ink-muted'
         : 'border border-line bg-surface text-ink';
   const ring = today ? 'outline-2 outline-offset-1 outline-ink' : '';
+  const changed = 'override' in info && info.override && !selected ? 'border-dashed !border-ink' : '';
   const dim = muted && !selected && info.kind !== 'closure' ? 'opacity-45' : '';
   const numColor = info.kind === 'holiday' && !selected ? 'text-brand-deep' : '';
 
@@ -145,12 +155,23 @@ function DayCell({
     );
   }
 
-  const small =
-    selected ? '휴진 선택' : info.kind === 'open' ? (info.holidayWeek ? '진료' : '') : info.kind === 'regular' ? '정기 휴진' : info.label;
+  const small = selected
+    ? '휴진 선택'
+    : info.kind === 'open'
+      ? info.override
+        ? '진료로 바꿈'
+        : info.holidayWeek
+          ? '진료'
+          : ''
+      : info.kind === 'regular'
+        ? info.override
+          ? '휴진으로 바꿈'
+          : '정기 휴진'
+        : info.label;
   return (
     <span
       aria-hidden="true"
-      className={`flex min-h-16 flex-col justify-between rounded-lg px-1.5 py-1.5 sm:min-h-20 sm:px-2 ${tone} ${ring} ${dim}`}
+      className={`flex min-h-16 flex-col justify-between rounded-lg px-1.5 py-1.5 sm:min-h-20 sm:px-2 ${tone} ${ring} ${dim} ${changed}`}
     >
       <span className={`text-[1rem] font-bold tabular sm:text-[1.0625rem] ${numColor}`}>{n}</span>
       {small && (
@@ -177,6 +198,12 @@ export function CalendarLegend({ size = 'sm', withSelected = false }: { size?: '
         <span aria-hidden="true" className={`${dot} border border-line bg-surface`} />
         진료
       </li>
+      {size === 'lg' && (
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`${dot} border border-dashed border-ink bg-surface`} />
+          날짜만 바꾼 날
+        </li>
+      )}
       {withSelected && (
         <li className="flex items-center gap-1.5">
           <span aria-hidden="true" className={`${dot} border-2 border-ink bg-brand-soft`} />

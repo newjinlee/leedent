@@ -15,7 +15,7 @@ const ROW_BY_DAY = ['일·공휴일', '월', '화', '수', '목', '금', '토'];
 export default function HoursTable({ compact = false }: { compact?: boolean }) {
   const state = useClinicStatus();
   const today = state ? ROW_BY_DAY[state.day] : null;
-  const { rows } = useSiteContent();
+  const { rows, schedule } = useSiteContent();
   return (
     <table className="w-full border-collapse text-left">
       <caption className="sr-only">요일별 진료시간 (점심시간 포함)</caption>
@@ -40,8 +40,9 @@ export default function HoursTable({ compact = false }: { compact?: boolean }) {
           // 이번 주 날짜 (월~토). '일·공휴일' 행은 그대로
           const offset = ROW_BY_DAY.indexOf(base.day) - 1;
           const monday = state ? addDays(state.ymd, -((state.day + 6) % 7)) : null;
-          const h = monday && offset >= 0 ? rowForDate(addDays(monday, offset), rows) : base;
-          const holidayWeek = (h as { holidayWeek?: boolean }).holidayWeek === true;
+          const h = monday && offset >= 0 ? rowForDate(addDays(monday, offset), rows, schedule) : base;
+          const holidayWeek = 'holidayWeek' in h && h.holidayWeek === true;
+          const changed = 'override' in h ? h.override : undefined;
           return (
             <tr key={h.day} className={`border-b border-line ${isToday ? 'bg-brand-soft' : ''}`} aria-current={isToday ? 'date' : undefined}>
               <th scope="row" className="py-3.5 pr-2 pl-2 font-semibold whitespace-nowrap">
@@ -55,7 +56,7 @@ export default function HoursTable({ compact = false }: { compact?: boolean }) {
               {h.closed ? (
                 <td colSpan={compact ? 1 : 2} className="py-3.5 pr-2 font-semibold text-brand-deep">
                   {h.note ?? '휴진'}
-                  {base.closed && offset >= 0 && offset <= 4 && !h.note?.startsWith('휴진 (') && (
+                  {schedule.holidayWeekOpen && base.closed && !changed && offset >= 0 && offset <= 4 && !h.note?.startsWith('휴진 (') && (
                     <span className="block text-caption font-normal text-ink-muted">공휴일이 있는 주에는 진료</span>
                   )}
                 </td>
@@ -63,8 +64,10 @@ export default function HoursTable({ compact = false }: { compact?: boolean }) {
                 <>
                   <td className="tabular py-3.5 pr-2 text-[1.0625rem] font-bold whitespace-nowrap">
                     {h.open} - {h.close}
-                    {holidayWeek && (
-                      <span className="block font-sans text-caption font-semibold text-brand-deep">이번 주는 공휴일이 있어 진료</span>
+                    {(holidayWeek || (changed === 'open' && base.closed)) && (
+                      <span className="block font-sans text-caption font-semibold text-brand-deep">
+                        {holidayWeek ? '이번 주는 공휴일이 있어 진료' : '이번 주는 진료'}
+                      </span>
                     )}
                   </td>
                   {!compact && <td className="tabular py-3.5 text-ink-muted whitespace-nowrap">{h.lunch ?? '없음'}</td>}

@@ -25,7 +25,7 @@ async function find(slug: string) {
   return {
     meta: t,
     content: { ...site.treatments[t.slug], insurance: treatmentContents[t.slug].insurance },
-    hours: summarizeHours(site.hours),
+    hours: summarizeHours(site.hours, site.schedule),
   };
 }
 

@@ -37,8 +37,19 @@ export type TreatmentText = {
   faq: Pair[];
 };
 
+/**
+ * 휴진 규칙 (원장님이 /admin '휴진 관리'에서 바꿔요)
+ * - holidayWeekOpen: 월~금에 공휴일이 있는 주에는 정기 휴진 요일(목)에도 진료할지
+ * - overrides: 날짜별로 직접 바꾼 것. 'open' = 원래 쉬는 날인데 진료, 'closed' = 원래 진료일인데 휴진 (팝업 없이)
+ */
+export type ScheduleRules = {
+  holidayWeekOpen: boolean;
+  overrides: Record<string, 'open' | 'closed'>;
+};
+
 export type SiteContent = {
   hours: HoursDay[];
+  schedule: ScheduleRules;
   hero: { title: string; lead: string };
   slogan: string;
   share: { title: string; description: string };
@@ -84,6 +95,7 @@ export const LIMITS = {
   faqA: 300,
   faqs: 8,
   dayNote: 12,
+  overrides: 400,
 } as const;
 
 export const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -104,8 +116,11 @@ function defaultHours(): HoursDay[] {
   });
 }
 
+export const DEFAULT_SCHEDULE: ScheduleRules = { holidayWeekOpen: true, overrides: {} };
+
 export const DEFAULT_CONTENT: SiteContent = {
   hours: defaultHours(),
+  schedule: DEFAULT_SCHEDULE,
   hero: {
     title: '가족에게 권하지 않을 치료는\n환자분들에게 권하지 않습니다',
     lead: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다.`,
@@ -206,6 +221,18 @@ function hoursOf(v: unknown): HoursDay[] {
   });
 }
 
+export function scheduleOf(v: unknown): ScheduleRules {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const raw = (o.overrides && typeof o.overrides === 'object' ? o.overrides : {}) as Record<string, unknown>;
+  const overrides = Object.fromEntries(
+    Object.entries(raw)
+      .filter(([k, val]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && (val === 'open' || val === 'closed'))
+      .sort(([a], [b]) => b.localeCompare(a))
+      .slice(0, LIMITS.overrides),
+  ) as ScheduleRules['overrides'];
+  return { holidayWeekOpen: o.holidayWeekOpen !== false, overrides };
+}
+
 function heroTitleOf(v: unknown): string | null {
   const s = str(v, LIMITS.heroTitleLine * LIMITS.heroTitleLines + 1);
   if (!s) return null;
@@ -252,6 +279,7 @@ export function sanitizeContent(raw: unknown): SiteContent {
 
   return {
     hours: hoursOf(o.hours),
+    schedule: scheduleOf(o.schedule),
     hero: {
       title: heroTitleOf(o.hero?.title) ?? d.hero.title,
       lead: str(o.hero?.lead, LIMITS.heroLead) ?? d.hero.lead,
@@ -293,9 +321,9 @@ const range = (h: HoursDay) => `${h.open} - ${h.close}`;
 
 /**
  * 진료시간 요약 문구. 헤더·푸터·메뉴·히어로·안내 페이지가 모두 이걸 써서 한 곳만 고치면 전부 바뀌어요.
- * 공휴일은 휴진, 공휴일이 있는 주에는 평일 정기 휴진 요일(목요일)에도 진료해요 (src/data/holidays.ts).
+ * 공휴일은 휴진, 공휴일이 있는 주에는 평일 정기 휴진 요일(목요일)에도 진료해요 (src/data/holidays.ts, 끌 수 있어요).
  */
-export function summarizeHours(hours: HoursDay[]) {
+export function summarizeHours(hours: HoursDay[], schedule: ScheduleRules = DEFAULT_SCHEDULE) {
   // 평일(월~금) 중 진료하는 날을 시간대별로 묶기
   const groups = new Map<string, number[]>();
   for (const i of [1, 2, 3, 4, 5]) {
@@ -325,7 +353,7 @@ export function summarizeHours(hours: HoursDay[]) {
   const regularClosed = closedIdx.filter((i) => i !== 0).map((i) => DAY_NAMES[i]);
   /** 평일(월~금) 정기 휴진 요일 → 공휴일 있는 주에는 진료 */
   const weekdayClosed = closedIdx.filter((i) => i >= 1 && i <= 5).map((i) => DAY_NAMES[i]);
-  const holidayWeek = weekdayClosed.length ? `공휴일이 있는 주에는 ${weekdayClosed.join('·')}요일에도 진료합니다` : '';
+  const holidayWeek = weekdayClosed.length && schedule.holidayWeekOpen ? `공휴일이 있는 주에는 ${weekdayClosed.join('·')}요일에도 진료합니다` : '';
 
   return {
     weekday,

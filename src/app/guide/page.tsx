@@ -17,7 +17,8 @@ export const metadata: Metadata = {
 };
 
 export default async function GuidePage() {
-  const hours = summarizeHours((await getSiteContent()).hours);
+  const site = await getSiteContent();
+  const hours = summarizeHours(site.hours, site.schedule);
   return (
     <>
       <PageHeader eyebrow="진료 안내" title="진료 안내" description={clinic.reservationNote} />

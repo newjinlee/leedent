@@ -1,5 +1,6 @@
 import { clinic, type DayHours } from '@/data/clinic';
 import { holidayOn } from '@/data/holidays';
+import { DEFAULT_SCHEDULE, type ScheduleRules } from './site-content';
 import { closureOn, type Closure } from './closures';
 import { addDays, formatKoreanDate, kstDate } from './dates';
 
@@ -60,29 +61,60 @@ export function weekHasHoliday(ymd: string) {
   return [0, 1, 2, 3, 4].some((i) => holidayOn(addDays(monday, i)));
 }
 
+export type DateRow = DayHours & {
+  /** 공휴일 있는 주라서 정기 휴진 요일에 진료 */
+  holidayWeek?: boolean;
+  /** 원장님이 이 날짜만 직접 바꿈 */
+  override?: 'open' | 'closed';
+};
+
+/** 같은 주의 다른 평일 진료시간 (수 → 화 → 월 → 금 → 목 순으로 찾기) */
+function weekdayRef(rows: readonly DayHours[]) {
+  const ref = [3, 2, 1, 5, 4].map((d) => rowForDay(d, rows)).find((r) => !r.closed);
+  return ref && !ref.closed ? ref : null;
+}
+
 /**
  * 그 날짜에 실제로 적용되는 진료시간 행.
- * - 공휴일이면 휴진 (note 에 공휴일 이름)
- * - 평일 정기 휴진 요일인데 그 주에 공휴일이 있으면, 다른 평일과 같은 시간으로 진료 (holidayWeek: true)
+ * 1. 원장님이 이 날짜를 직접 바꿨으면 그대로 (진료 ↔ 휴진)
+ * 2. 공휴일이면 휴진 (note 에 공휴일 이름)
+ * 3. 평일 정기 휴진 요일인데 그 주에 공휴일이 있으면, 다른 평일과 같은 시간으로 진료 (holidayWeek, 규칙을 끄면 안 해요)
  */
-export function rowForDate(ymd: string, rows: readonly DayHours[] = clinic.hours): DayHours & { holidayWeek?: boolean } {
+export function rowForDate(
+  ymd: string,
+  rows: readonly DayHours[] = clinic.hours,
+  schedule: ScheduleRules = DEFAULT_SCHEDULE,
+): DateRow {
   const day = dayOfYmd(ymd);
   const row = rowForDay(day, rows);
   const holiday = holidayOn(ymd);
+  const override = schedule.overrides[ymd];
+
+  if (override === 'closed') return { day: row.day, closed: true, note: '휴진', override };
+  if (override === 'open') {
+    // 원래 진료하는 요일이면 그 요일 시간, 쉬는 요일이면 다른 평일 시간
+    const ref = row.closed ? weekdayRef(rows) : row;
+    if (ref && !ref.closed) return { ...ref, day: row.day, override };
+  }
   if (holiday) return { day: row.day, closed: true, note: `휴진 (${holiday})` };
-  if (row.closed && day >= 1 && day <= 5 && weekHasHoliday(ymd)) {
-    // 같은 주의 다른 평일 진료시간을 그대로 써요 (수 → 화 → 월 → 금 순으로 찾기)
-    const ref = [3, 2, 1, 5].map((d) => rowForDay(d, rows)).find((r) => !r.closed);
-    if (ref && !ref.closed) return { ...ref, day: row.day, holidayWeek: true };
+  if (schedule.holidayWeekOpen && row.closed && day >= 1 && day <= 5 && weekHasHoliday(ymd)) {
+    const ref = weekdayRef(rows);
+    if (ref) return { ...ref, day: row.day, holidayWeek: true };
   }
   return row;
 }
 
-function nextOpening(fromDay: number, fromYmd: string, closures: readonly Closure[], rows: readonly DayHours[]) {
+function nextOpening(
+  fromDay: number,
+  fromYmd: string,
+  closures: readonly Closure[],
+  rows: readonly DayHours[],
+  schedule: ScheduleRules,
+) {
   for (let i = 1; i <= 60; i++) {
     const d = (fromDay + i) % 7;
     const ymd = addDays(fromYmd, i);
-    const row = rowForDate(ymd, rows);
+    const row = rowForDate(ymd, rows, schedule);
     if (row.closed || closureOn(ymd, closures)) continue;
     const label = i === 1 ? '내일' : i < 7 ? `${ROW_BY_DAY[d]}요일` : formatKoreanDate(addDays(fromYmd, i));
     return { label, time: row.open };
@@ -94,21 +126,19 @@ export function getClinicStatus(
   date = new Date(),
   closures: readonly Closure[] = [],
   rows: readonly DayHours[] = clinic.hours,
+  schedule: ScheduleRules = DEFAULT_SCHEDULE,
 ): ClinicStatus {
   const { day, minutes } = nowInSeoul(date);
   const today = kstDate(date);
-  const row = rowForDate(today, rows);
+  const row = rowForDate(today, rows, schedule);
   const special = closureOn(today, closures);
-  if (special) {
-    return { kind: 'closed', reason: `휴진 (${special.reason})`, next: nextOpening(day, today, closures, rows) };
-  }
-  if (row.closed) {
-    return { kind: 'closed', reason: row.note ?? '휴진일', next: nextOpening(day, today, closures, rows) };
-  }
+  const next = () => nextOpening(day, today, closures, rows, schedule);
+  if (special) return { kind: 'closed', reason: `휴진 (${special.reason})`, next: next() };
+  if (row.closed) return { kind: 'closed', reason: row.note ?? '휴진일', next: next() };
   const open = toMin(row.open);
   const close = toMin(row.close);
   if (minutes < open) return { kind: 'before', opens: row.open };
-  if (minutes >= close) return { kind: 'closed', reason: '오늘 진료 종료', next: nextOpening(day, today, closures, rows) };
+  if (minutes >= close) return { kind: 'closed', reason: '오늘 진료 종료', next: next() };
   if (row.lunch) {
     const [ls, le] = row.lunch.split(' - ');
     if (minutes >= toMin(ls) && minutes < toMin(le)) return { kind: 'lunch', resume: le };

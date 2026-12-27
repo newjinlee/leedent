@@ -86,7 +86,16 @@ export default function ContentEditor({ user }: { user: User }) {
     setBusy(true);
     setStatus(null);
     try {
-      const content = clean(draft);
+      // 휴진 규칙은 '휴진 관리' 탭에서 바꾸니까, 저장 직전 최신 값을 다시 읽어 덮어쓰지 않게 해요
+      const latest = await getDoc(doc(firebase().db, 'content', 'site'));
+      const latestJson = (latest.data() as { json?: string } | undefined)?.json;
+      let schedule = draft.schedule;
+      try {
+        if (latestJson) schedule = sanitizeContent(JSON.parse(latestJson)).schedule;
+      } catch {
+        /* 깨진 데이터면 지금 값 */
+      }
+      const content = { ...clean(draft), schedule };
       await setDoc(doc(firebase().db, 'content', 'site'), {
         json: JSON.stringify(content),
         updatedAt: serverTimestamp(),
@@ -126,7 +135,7 @@ export default function ContentEditor({ user }: { user: User }) {
       )}
 
       {/* ── 진료시간 ── */}
-      <Group title="진료시간 · 점심시간 · 휴진 요일" summary={summarizeHours(draft.hours).closed}>
+      <Group title="진료시간 · 점심시간 · 휴진 요일" summary={summarizeHours(draft.hours, draft.schedule).closed}>
         <HoursEditor value={draft.hours} onChange={(hours) => set((d) => void (d.hours = hours))} />
         <Reset show={!same(draft.hours, DEFAULT_CONTENT.hours)} onClick={() => set((d) => void (d.hours = structuredClone(DEFAULT_CONTENT.hours)))} />
         <p className="mt-3 text-caption text-ink-muted">
@@ -345,6 +354,7 @@ function clean(d: SiteContent): SiteContent {
         ? { ...h, note: h.note.trim() }
         : { ...h, note: '', ...(h.lunchStart && h.lunchEnd ? {} : { lunchStart: '', lunchEnd: '' }) },
     ),
+    schedule: d.schedule,
     hero: {
       title: d.hero.title
         .split('\n')

@@ -2,16 +2,19 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { TreatmentSlug } from '@/data/clinic';
-import { DEFAULT_CONTENT, summarizeHours, toDayHours, type HoursDay } from '@/lib/site-content';
+import { DEFAULT_CONTENT, summarizeHours, toDayHours, type HoursDay, type ScheduleRules } from '@/lib/site-content';
 
 /** 브라우저 쪽 컴포넌트(진료 상태, 시간표, 헤더, 메뉴)가 쓰는 부분만 내려보내요. */
 export type ClientContent = {
   hours: HoursDay[];
+  /** 휴진 규칙 (공휴일 있는 주 목요일 진료, 날짜별로 바꾼 것) */
+  schedule: ScheduleRules;
   descriptions: Record<TreatmentSlug, string>;
 };
 
 const fallback: ClientContent = {
   hours: DEFAULT_CONTENT.hours,
+  schedule: DEFAULT_CONTENT.schedule,
   descriptions: Object.fromEntries(
     Object.entries(DEFAULT_CONTENT.treatments).map(([slug, t]) => [slug, t.description]),
   ) as Record<TreatmentSlug, string>,
@@ -27,7 +30,7 @@ export function SiteContentProvider({ value, children }: { value: ClientContent;
 export function useSiteContent() {
   const value = useContext(Ctx);
   return useMemo(
-    () => ({ ...value, rows: toDayHours(value.hours), summary: summarizeHours(value.hours) }),
+    () => ({ ...value, rows: toDayHours(value.hours), summary: summarizeHours(value.hours, value.schedule) }),
     [value],
   );
 }

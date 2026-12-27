@@ -69,6 +69,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // 브라우저 쪽 컴포넌트에는 진료시간·짧은 설명만 내려보내요
   const clientContent: ClientContent = {
     hours: content.hours,
+    schedule: content.schedule,
     descriptions: Object.fromEntries(
       Object.entries(content.treatments).map(([slug, t]) => [slug, t.description]),
     ) as Record<TreatmentSlug, string>,

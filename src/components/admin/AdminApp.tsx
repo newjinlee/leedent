@@ -5,10 +5,14 @@ import { addDoc, collection, deleteDoc, deleteField, doc, getDocs, orderBy, quer
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { refreshSite } from '@/app/admin/actions';
 import { CLOSURE_REASONS, popupRange, type Closure } from '@/lib/closures';
-import { addMonths, groupRuns, type DayInfo } from '@/lib/closure-calendar';
+import { addMonths, dayInfo, groupRuns, type DayInfo } from '@/lib/closure-calendar';
+import type { DayHours } from '@/data/clinic';
 import { daysInclusive, formatRange, isYmd, kstDate } from '@/lib/dates';
 import MonthCalendar, { CalendarLegend } from '@/components/common/MonthCalendar';
-import { useSiteContent } from '@/components/common/SiteContentProvider';
+import { addDays } from '@/lib/dates';
+import { toDayHours, type ScheduleRules, type SiteContent } from '@/lib/site-content';
+import ScheduleSettings from './ScheduleSettings';
+import { loadSite, updateSite } from './site-doc';
 import { firebase, firebaseConfigured } from '@/lib/firebase-client';
 import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
 import ContentEditor from './ContentEditor';
@@ -178,15 +182,39 @@ function ClosuresPanel({ user }: { user: User }) {
   /** 달력에서 이미 등록된 휴진을 누르면 아래 목록에서 그 줄로 이동 */
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
+  // 진료 요일·휴진 규칙 (content/site). 여기서 바꾸면 달력이 바로 따라 그려져요
+  const [site, setSite] = useState<SiteContent | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadSite()
+      .then((c) => alive && setSite(c))
+      .catch((err) => alive && setLoadError(message(err)));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!site) return <p className="mt-8 text-ink-muted">불러오는 중…</p>;
+  const rows = toDayHours(site.hours);
+
   return (
     <div>
-      <ClosureForm user={user} items={items ?? []} onSaved={changed} onPick={(c) => setFocus((f) => ({ id: c.id, n: (f?.n ?? 0) + 1 }))} />
+      <ClosureForm
+        user={user}
+        items={items ?? []}
+        rows={rows}
+        schedule={site.schedule}
+        onSaved={changed}
+        onScheduleSaved={setSite}
+        onPick={(c) => setFocus((f) => ({ id: c.id, n: (f?.n ?? 0) + 1 }))}
+      />
       {loadError && (
         <p role="alert" className="mt-6 rounded-xl bg-brand-soft px-4 py-3 font-semibold">
           {loadError}
         </p>
       )}
       <ClosureList items={items} onDeleted={changed} focus={focus} />
+      <ScheduleSettings user={user} site={site} onSaved={setSite} />
     </div>
   );
 }
@@ -204,18 +232,39 @@ const navBtn =
 function ClosureForm({
   user,
   items,
+  rows,
+  schedule: savedSchedule,
   onSaved,
+  onScheduleSaved,
   onPick,
 }: {
   user: User;
   items: Closure[];
+  rows: DayHours[];
+  schedule: ScheduleRules;
   onSaved: () => Promise<void>;
+  onScheduleSaved: (next: SiteContent) => void;
   onPick: (c: Closure) => void;
 }) {
   const today = kstDate();
   const thisMonth = today.slice(0, 7);
-  const { rows } = useSiteContent();
   const [ym, setYm] = useState(thisMonth);
+  /** closure: 휴진 등록(팝업 공지) / change: 날짜별로 진료 ↔ 휴진 바꾸기 */
+  const [mode, setMode] = useState<'closure' | 'change'>('closure');
+  /** 날짜별로 바꾸기: 아직 저장 안 한 것. null 은 '원래대로' */
+  const [pending, setPending] = useState<Record<string, 'open' | 'closed' | null>>({});
+  const [changeBusy, setChangeBusy] = useState(false);
+  const [changeStatus, setChangeStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const schedule = useMemo<ScheduleRules>(() => {
+    const overrides = { ...savedSchedule.overrides };
+    for (const [d, v] of Object.entries(pending)) {
+      if (v) overrides[d] = v;
+      else delete overrides[d];
+    }
+    return { ...savedSchedule, overrides };
+  }, [savedSchedule, pending]);
+  const pendingDays = Object.keys(pending).sort();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [reason, setReason] = useState<string>(CLOSURE_REASONS[0]);
   const [custom, setCustom] = useState('');
@@ -224,20 +273,63 @@ function ClosureForm({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const runs = useMemo(() => groupRuns(selected, items, rows), [selected, items, rows]);
+  const runs = useMemo(() => groupRuns(selected, items, rows, schedule), [selected, items, rows, schedule]);
   const span = runs.length ? { start: runs[0].start, end: runs[runs.length - 1].end } : null;
 
   /** 날짜를 바꾸면, 팝업 기간을 직접 고치지 않았을 때만 기본값(2주 전 ~ 마지막 날)으로 따라가요 */
   const applySelection = (next: Set<string>) => {
     setSelected(next);
     setStatus(null);
-    const r = groupRuns(next, items, rows);
+    const r = groupRuns(next, items, rows, schedule);
     if (r.length && !popup.touched) setPopup({ ...defaultPopup(r[0].start, r[r.length - 1].end), on: popup.on });
+  };
+
+  /** 날짜별로 바꾸기: 진료일 ↔ 휴진일. 원래 상태로 돌아오면 바꾼 기록을 지워요 */
+  const toggleDay = (d: string, info: DayInfo) => {
+    const without = { ...schedule, overrides: { ...schedule.overrides } };
+    delete without.overrides[d];
+    const baseOpen = dayInfo(d, items, rows, without).kind === 'open';
+    const wantOpen = info.kind !== 'open';
+    const value = wantOpen === baseOpen ? undefined : wantOpen ? 'open' : 'closed';
+    setChangeStatus(null);
+    setPending((p) => {
+      const next = { ...p };
+      if (value === savedSchedule.overrides[d]) delete next[d];
+      else next[d] = value ?? null;
+      return next;
+    });
+  };
+
+  const saveChanges = async () => {
+    setChangeBusy(true);
+    setChangeStatus(null);
+    try {
+      const cutoff = addDays(today, -7);
+      const next = await updateSite(user, (c) => {
+        for (const [d, v] of Object.entries(pending)) {
+          if (v) c.schedule.overrides[d] = v;
+          else delete c.schedule.overrides[d];
+        }
+        // 지난 날짜 기록은 정리
+        for (const d of Object.keys(c.schedule.overrides)) if (d < cutoff) delete c.schedule.overrides[d];
+      });
+      onScheduleSaved(next);
+      setPending({});
+      setChangeStatus({ ok: true, text: '저장했습니다. 1분 안에 사이트에 반영됩니다.' });
+    } catch (err) {
+      setChangeStatus({ ok: false, text: message(err) });
+    } finally {
+      setChangeBusy(false);
+    }
   };
 
   const clickDay = (d: string, info: DayInfo) => {
     if (info.kind === 'closure') {
       onPick(info.closure);
+      return;
+    }
+    if (mode === 'change') {
+      toggleDay(d, info);
       return;
     }
     const next = new Set(selected);
@@ -287,10 +379,31 @@ function ClosureForm({
   return (
     <form onSubmit={submit} aria-labelledby="new-closure" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6 md:p-8">
       <h2 id="new-closure" className="text-h3 font-bold">
-        휴진 등록
+        휴진 달력
       </h2>
-      <p className="mt-2 text-[1rem] text-ink-muted">
-        쉬는 날을 달력에서 눌러 주세요. 다시 누르면 취소됩니다. 목요일·일요일·공휴일은 원래 쉬는 날이라 회색으로 자동 표시돼요.
+
+      <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-line bg-paper p-1.5">
+        {(
+          [
+            ['closure', '휴진 등록'],
+            ['change', '날짜별로 바꾸기'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={mode === id}
+            onClick={() => setMode(id)}
+            className="min-h-12 rounded-xl text-[1rem] font-semibold text-ink-muted aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-[1rem] text-ink-muted">
+        {mode === 'closure'
+          ? '휴가·학회처럼 공지할 휴진을 달력에서 눌러 고르세요. 다시 누르면 취소됩니다. 정기 휴진일과 공휴일은 회색으로 자동 표시돼요.'
+          : '이 날만 다르게 하고 싶을 때 쓰세요. 누를 때마다 진료 ↔ 휴진이 바뀝니다 (팝업은 뜨지 않아요). 예: 공휴일 있는 주지만 목요일은 쉬기, 원래 쉬는 목요일에 진료하기.'}
       </p>
 
       <div className="mt-5">
@@ -301,7 +414,9 @@ function ClosureForm({
           today={today}
           selected={selected}
           onDayClick={clickDay}
-          disabled={(d, info) => d < today || info.kind === 'holiday' || info.kind === 'regular'}
+          rows={rows}
+          schedule={schedule}
+          disabled={(d, info) => d < today || (mode === 'closure' && (info.kind === 'holiday' || info.kind === 'regular'))}
           caption="휴진 날짜 고르기"
           nav={{
             prev: (
@@ -333,6 +448,51 @@ function ClosureForm({
         </div>
         <p className="mt-2 text-[0.875rem] text-ink-muted">색칠된 날(이미 등록한 휴진)을 누르면 아래 목록에서 바로 찾아 드려요.</p>
       </div>
+
+      {mode === 'change' ? (
+        <div className="mt-6">
+          {pendingDays.length > 0 ? (
+            <div className="rounded-xl bg-paper px-4 py-3 text-[1rem]">
+              <p className="font-semibold">저장 안 한 변경 {pendingDays.length}일</p>
+              <ul className="mt-1 space-y-0.5">
+                {pendingDays.map((d) => {
+                  const now = dayInfo(d, items, rows, schedule);
+                  return (
+                    <li key={d}>
+                      <strong className="font-semibold">{formatRange(d, d)}</strong> → {now.kind === 'open' ? '진료' : '휴진'}
+                      {pending[d] === null && <span className="text-ink-muted"> (원래대로)</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <button type="button" onClick={() => setPending({})} className="mt-2 text-[0.9375rem] font-semibold underline underline-offset-4">
+                변경 취소
+              </button>
+            </div>
+          ) : (
+            <p className="rounded-xl bg-paper px-4 py-3 text-[1rem] text-ink-muted">바꿀 날짜를 달력에서 눌러 주세요.</p>
+          )}
+          {Object.keys(savedSchedule.overrides).some((d) => d >= today) && (
+            <p className="mt-3 text-[0.9375rem] text-ink-muted">
+              점선 칸은 날짜만 바꾼 날이에요. 다시 누르면 원래대로 돌아갑니다.
+            </p>
+          )}
+          {changeStatus && (
+            <p role="status" className={`mt-4 rounded-xl px-4 py-3 font-semibold ${changeStatus.ok ? 'bg-brand-soft' : 'border border-ink'}`}>
+              {changeStatus.text}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={saveChanges}
+            disabled={!pendingDays.length || changeBusy}
+            className={`${primary} mt-6 w-full`}
+          >
+            {changeBusy ? '저장 중…' : pendingDays.length ? `바꾼 날 ${pendingDays.length}일 저장` : '바꾼 날 없음'}
+          </button>
+        </div>
+      ) : (
+        <>
 
       {runs.length > 0 ? (
         <div className="mt-6 rounded-xl bg-paper px-4 py-3 text-[1rem]">
@@ -406,6 +566,8 @@ function ClosureForm({
       <button type="submit" disabled={!valid || busy} className={`${primary} mt-6 w-full`}>
         {busy ? '저장 중…' : runs.length > 1 ? `휴진 ${runs.length}건 저장` : '휴진 저장'}
       </button>
+        </>
+      )}
     </form>
   );
 }

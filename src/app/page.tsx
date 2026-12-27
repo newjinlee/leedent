@@ -47,7 +47,7 @@ export default async function HomePage() {
 
 /* ───────── 히어로: 화면을 채우는 로비 사인월 + 정보 띠 ───────── */
 function Hero({ content }: { content: SiteContent }) {
-  const hours = summarizeHours(content.hours);
+  const hours = summarizeHours(content.hours, content.schedule);
   const titleLines = content.hero.title.split('\n');
   return (
     <section aria-labelledby="hero-title" className="px-3 pt-3 md:px-4 md:pt-4">
@@ -376,7 +376,7 @@ function Spaces({ photos }: { photos: ShowPhoto[] }) {
 
 /* ───────── 06 진료시간 · 오시는 길 ───────── */
 function Visit({ content }: { content: SiteContent }) {
-  const hours = summarizeHours(content.hours);
+  const hours = summarizeHours(content.hours, content.schedule);
   return (
     <section aria-labelledby="visit-title" className="section-y">
       <Container>

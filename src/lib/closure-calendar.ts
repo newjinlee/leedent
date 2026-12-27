@@ -3,6 +3,7 @@ import { holidayOn } from '@/data/holidays';
 import { dayOfYmd, rowForDate } from './clinic-status';
 import { closureOn, type Closure } from './closures';
 import { addDays } from './dates';
+import type { ScheduleRules } from './site-content';
 
 /**
  * 달력 한 칸의 상태. 관리자 휴진 달력과 방문자 팝업 달력이 같이 써요.
@@ -14,17 +15,24 @@ import { addDays } from './dates';
 export type DayInfo =
   | { kind: 'closure'; label: string; closure: Closure }
   | { kind: 'holiday'; label: string }
-  | { kind: 'regular'; label: string }
-  | { kind: 'open'; label: string; holidayWeek: boolean };
+  | { kind: 'regular'; label: string; override?: 'closed' }
+  | { kind: 'open'; label: string; holidayWeek: boolean; override?: 'open' };
 
-export function dayInfo(ymd: string, closures: readonly Closure[], rows?: readonly DayHours[]): DayInfo {
+export function dayInfo(
+  ymd: string,
+  closures: readonly Closure[],
+  rows?: readonly DayHours[],
+  schedule?: ScheduleRules,
+): DayInfo {
   const closure = closureOn(ymd, closures);
   if (closure) return { kind: 'closure', label: closure.reason, closure };
+  const row = rowForDate(ymd, rows, schedule);
+  if (row.override === 'closed') return { kind: 'regular', label: '휴진', override: 'closed' };
+  if (row.override === 'open') return { kind: 'open', label: '진료', holidayWeek: false, override: 'open' };
   const holiday = holidayOn(ymd);
   if (holiday) return { kind: 'holiday', label: holiday };
-  const row = rowForDate(ymd, rows);
   if (row.closed) return { kind: 'regular', label: row.note ?? '휴진' };
-  const holidayWeek = 'holidayWeek' in row && row.holidayWeek === true;
+  const holidayWeek = row.holidayWeek === true;
   return { kind: 'open', label: holidayWeek ? '진료' : '', holidayWeek };
 }
 
@@ -62,7 +70,12 @@ export function monthsBetween(start: string, end: string, max = 2) {
  * 사이에 낀 날이 전부 원래 쉬는 날(목·일·공휴일)이면 하나로 이어요.
  * 예: 12/26(토)·12/28(월) 선택 → 12/27(일)은 원래 휴진이라 '12/26 ~ 12/28' 한 건
  */
-export function groupRuns(days: Iterable<string>, closures: readonly Closure[], rows?: readonly DayHours[]) {
+export function groupRuns(
+  days: Iterable<string>,
+  closures: readonly Closure[],
+  rows?: readonly DayHours[],
+  schedule?: ScheduleRules,
+) {
   const sorted = [...new Set(days)].sort();
   const runs: { start: string; end: string }[] = [];
   for (const d of sorted) {
@@ -70,7 +83,7 @@ export function groupRuns(days: Iterable<string>, closures: readonly Closure[], 
     if (last) {
       let bridge = true;
       for (let g = addDays(last.end, 1); g < d; g = addDays(g, 1)) {
-        if (!isRuleClosed(dayInfo(g, closures, rows))) {
+        if (!isRuleClosed(dayInfo(g, closures, rows, schedule))) {
           bridge = false;
           break;
         }
@@ -97,9 +110,13 @@ export function dayAria(ymd: string, info: DayInfo) {
       : info.kind === 'holiday'
         ? `공휴일 휴진 (${info.label})`
         : info.kind === 'regular'
-          ? info.label
-          : info.holidayWeek
-            ? '공휴일이 있는 주라 진료'
-            : '진료';
+          ? info.override
+            ? '휴진 (직접 바꿈)'
+            : info.label
+          : info.override
+            ? '진료 (직접 바꿈)'
+            : info.holidayWeek
+              ? '공휴일이 있는 주라 진료'
+              : '진료';
   return `${head}, ${tail}`;
 }
