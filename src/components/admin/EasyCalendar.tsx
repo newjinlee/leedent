@@ -13,6 +13,7 @@ import { firebase } from '@/lib/firebase-client';
 import type { ScheduleRules, SiteContent } from '@/lib/site-content';
 import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
 import PopupFields, { defaultPopup, popupFields, popupValid, type PopupValue } from './PopupFields';
+import NaverNotice from './NaverNotice';
 import { updateSite } from './site-doc';
 
 /** 이유를 고르면 홈페이지 팝업으로 알려요 */
@@ -85,7 +86,7 @@ export default function EasyCalendar({
   const thisMonth = today.slice(0, 7);
   const [ym, setYm] = useState(thisMonth);
   const [day, setDay] = useState<string | null>(null);
-  const [done, setDone] = useState<{ text: string; preview?: Closure } | null>(null);
+  const [done, setDone] = useState<SheetResult | null>(null);
   const [preview, setPreview] = useState<Closure | null>(null);
 
   const sheet = day && (
@@ -119,6 +120,7 @@ export default function EasyCalendar({
           홈페이지 팝업 미리보기
         </button>
       )}
+      {done.naver && <NaverNotice text={done.naver.text} closedDays={done.naver.closedDays} />}
     </div>
   );
 
@@ -204,7 +206,24 @@ export default function EasyCalendar({
   );
 }
 
-type SheetResult = { text: string; preview?: Closure; schedule?: SiteContent; closuresChanged?: boolean };
+/** '휴가' → '휴가로', '학회 참석' → '학회 참석으로' (받침 있으면 '으로', ㄹ 받침은 '로') */
+function withRo(word: string) {
+  const w = word.trim();
+  if (/(으로|로)$/.test(w)) return w;
+  const code = w.charCodeAt(w.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return `${w}(으)로`;
+  const jong = code % 28;
+  return `${w}${jong === 0 || jong === 8 ? '로' : '으로'}`;
+}
+
+type SheetResult = {
+  text: string;
+  preview?: Closure;
+  schedule?: SiteContent;
+  closuresChanged?: boolean;
+  /** 네이버 플레이스 소식에 붙여 넣을 문구 (closedDays: 휴무일도 넣어야 하는지) */
+  naver?: { text: string; closedDays: boolean };
+};
 
 /** 날짜를 누르면 아래에서 올라오는 선택창 */
 function DaySheet({
@@ -276,7 +295,11 @@ function DaySheet({
         else c.schedule.overrides[day] = 'open';
         pruneOld(c);
       });
-      return { text: `${formatKoreanDate(day)}은 진료하는 날로 저장했습니다.`, schedule: next };
+      return {
+        text: `${formatKoreanDate(day)}은 진료하는 날로 저장했습니다.`,
+        schedule: next,
+        naver: { text: `${formatKoreanDate(day)}은 정상 진료합니다.\n진료에 참고해 주세요.`, closedDays: false },
+      };
     });
 
   /** 쉬어요: 이유가 있으면 휴진 등록(팝업), 없으면 날짜만 휴진 */
@@ -302,6 +325,10 @@ function DaySheet({
         if (opened.length) next = await updateSite(user, (c) => opened.forEach((d) => delete c.schedule.overrides[d]));
         return {
           text: `${range} ${finalReason} 휴진을 저장했습니다.${popup.on ? ' 홈페이지 팝업으로도 알려요.' : ''}`,
+          naver: {
+            text: `${range} ${withRo(finalReason)} 휴진합니다.${note.trim() ? `\n${note.trim()}` : ''}\n진료에 참고해 주세요.`,
+            closedDays: true,
+          },
           preview: popup.on ? { id: saved.id, ...data } : undefined,
           schedule: next,
           closuresChanged: true,
@@ -315,7 +342,11 @@ function DaySheet({
         }
         pruneOld(c);
       });
-      return { text: `${range}은 쉬는 날로 저장했습니다. (팝업 없음)`, schedule: next };
+      return {
+        text: `${range}은 쉬는 날로 저장했습니다. (팝업 없음)`,
+        schedule: next,
+        naver: { text: `${range} 휴진합니다.\n진료에 참고해 주세요.`, closedDays: true },
+      };
     });
 
   const removeClosure = (c: Closure) =>
