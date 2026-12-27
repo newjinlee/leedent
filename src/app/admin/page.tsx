@@ -12,7 +12,7 @@ export default function AdminPage() {
   return (
     <section className="section-y bg-paper">
       <Container>
-        <div className="mx-auto max-w-[44rem]">
+        <div className="mx-auto max-w-[44rem] lg:max-w-[76rem]">
           <AdminApp />
         </div>
       </Container>

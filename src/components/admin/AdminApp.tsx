@@ -38,7 +38,12 @@ export default function AdminApp() {
     );
   }
   if (user === undefined) return <p className="text-body text-ink-muted">불러오는 중…</p>;
-  if (!user) return <Login />;
+  if (!user)
+    return (
+      <div className="mx-auto max-w-[36rem]">
+        <Login />
+      </div>
+    );
   return <Dashboard user={user} />;
 }
 
@@ -125,12 +130,6 @@ function Dashboard({ user }: { user: User }) {
         </button>
       </div>
       <p className="mt-2 text-caption text-ink-muted">{user.email} 로 로그인했습니다.</p>
-      <details className="mt-2 text-[0.9375rem] text-ink-muted">
-        <summary className="cursor-pointer py-1 font-semibold">폰에서 앱처럼 바로 열기</summary>
-        <p className="mt-1">
-          아이폰: Safari 아래 공유 버튼 → &lsquo;홈 화면에 추가&rsquo; · 갤럭시: 크롬 오른쪽 위 ⋮ → &lsquo;홈 화면에 추가&rsquo;
-        </p>
-      </details>
 
       {/* 큰 두 칸 탭. 화면이 서로 독립적이라 버튼(aria-pressed)으로 단순하게 */}
       <div className="mt-6 grid grid-cols-3 gap-2 rounded-2xl border border-line bg-surface p-1.5">
@@ -148,8 +147,17 @@ function Dashboard({ user }: { user: User }) {
       </div>
 
       {tab === 'closures' && <ClosuresPanel user={user} />}
-      {tab === 'content' && <ContentEditor user={user} />}
-      {tab === 'photos' && <PhotoManager user={user} />}
+      {/* 글 고치기·사진은 PC에서도 읽기 편한 폭으로 */}
+      {tab === 'content' && (
+        <div className="mx-auto max-w-[44rem]">
+          <ContentEditor user={user} />
+        </div>
+      )}
+      {tab === 'photos' && (
+        <div className="mx-auto max-w-[44rem]">
+          <PhotoManager user={user} />
+        </div>
+      )}
     </div>
   );
 }
@@ -210,17 +218,19 @@ function ClosuresPanel({ user }: { user: User }) {
         onClosuresChanged={changed}
         onScheduleSaved={setSite}
         onPick={(c) => setFocus((f) => ({ id: c.id, n: (f?.n ?? 0) + 1 }))}
-      />
-      {loadError && (
-        <p role="alert" className="mt-6 rounded-xl bg-brand-soft px-4 py-3 font-semibold">
-          {loadError}
-        </p>
-      )}
-      <ClosureList items={items} onDeleted={changed} focus={focus} />
-      <details className="mt-8 rounded-[1.75rem] border border-line bg-surface px-4 sm:px-6 md:px-8 [&[open]]:pb-2">
-        <summary className="min-h-16 cursor-pointer py-5 text-[1.125rem] font-bold">매주 쉬는 요일 바꾸기</summary>
-        <ScheduleSettings user={user} site={site} onSaved={setSite} />
-      </details>
+      >
+        {/* PC: 달력 오른쪽 칸 / 폰: 달력 아래 */}
+        {loadError && (
+          <p role="alert" className="mt-6 rounded-xl bg-brand-soft px-4 py-3 font-semibold lg:mt-0 lg:mb-6">
+            {loadError}
+          </p>
+        )}
+        <ClosureList items={items} onDeleted={changed} focus={focus} />
+        <details className="mt-8 rounded-[1.75rem] border border-line bg-surface px-4 sm:px-6 md:px-8 lg:mt-6 lg:px-6 [&[open]]:pb-2">
+          <summary className="min-h-16 cursor-pointer py-5 text-[1.125rem] font-bold">매주 쉬는 요일 바꾸기</summary>
+          <ScheduleSettings user={user} site={site} onSaved={setSite} />
+        </details>
+      </EasyCalendar>
     </div>
   );
 }
@@ -330,7 +340,7 @@ function ClosureList({
 
 
   return (
-    <section aria-labelledby="closure-list" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-6 md:p-8">
+    <section aria-labelledby="closure-list" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-6 md:p-8 lg:mt-6 lg:p-6">
       <h2 id="closure-list" className="text-h3 font-bold">
         예정된 휴진
       </h2>

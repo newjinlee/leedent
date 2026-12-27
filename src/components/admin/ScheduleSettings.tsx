@@ -69,12 +69,13 @@ export default function ScheduleSettings({
   };
 
   return (
-    <section aria-labelledby="schedule-settings" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6 md:p-8">
-      <h2 id="schedule-settings" className="text-h3 font-bold">
+    <section aria-labelledby="schedule-settings" className="pb-4">
+      {/* 바깥 '매주 쉬는 요일 바꾸기' 접기 제목이 보이는 제목 역할 */}
+      <h2 id="schedule-settings" className="sr-only">
         정기 휴진 설정
       </h2>
 
-      <fieldset className="mt-5">
+      <fieldset>
         <legend className="text-[1rem] font-semibold">매주 쉬는 요일</legend>
         <p className="mt-1 text-[0.9375rem] text-ink-muted">누르면 쉬는 요일 ↔ 진료하는 요일이 바뀝니다. 공휴일은 따로 정하지 않아도 늘 쉬어요.</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -127,7 +128,7 @@ export default function ScheduleSettings({
             그래도 쉽니다
           </button>
         </div>
-        <p className="mt-2 text-[0.875rem] text-ink-muted">어느 한 주만 다르게 하려면 위쪽 휴진 달력의 &lsquo;날짜별로 바꾸기&rsquo;를 쓰세요.</p>
+        <p className="mt-2 text-[0.875rem] text-ink-muted">어느 한 날만 다르게 하려면 달력에서 그 날짜를 누르세요.</p>
       </fieldset>
 
       {status && (

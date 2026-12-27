@@ -93,7 +93,7 @@ export default function MonthCalendar({
                         aria-pressed={isSel}
                         disabled={off}
                         onClick={() => onDayClick(d, info)}
-                        className="block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-deep disabled:cursor-not-allowed"
+                        className="block w-full cursor-pointer rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-deep disabled:cursor-not-allowed [&:not(:disabled):hover>span]:border-ink"
                       >
                         {cell}
                       </button>
@@ -156,7 +156,7 @@ function DayCell({
   }
 
   const small = selected
-    ? '휴진 선택'
+    ? '선택'
     : info.kind === 'open'
       ? info.override
         ? '진료로 바꿈'
@@ -171,7 +171,7 @@ function DayCell({
   return (
     <span
       aria-hidden="true"
-      className={`flex min-h-16 flex-col justify-between rounded-lg px-1.5 py-1.5 sm:min-h-20 sm:px-2 ${tone} ${ring} ${dim} ${changed}`}
+      className={`flex min-h-16 flex-col justify-between rounded-lg px-1.5 py-1.5 sm:min-h-20 sm:px-2 lg:min-h-24 lg:px-2.5 lg:py-2 ${tone} ${ring} ${dim} ${changed}`}
     >
       <span className={`text-[1rem] font-bold tabular sm:text-[1.0625rem] ${numColor}`}>{n}</span>
       {small && (

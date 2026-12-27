@@ -2,7 +2,7 @@
 
 import type { User } from 'firebase/auth';
 import { addDoc, collection, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { DayHours } from '@/data/clinic';
 import MonthCalendar, { CalendarLegend } from '@/components/common/MonthCalendar';
 import { NoticeDialog, closureNotice } from '@/components/layout/NoticePopup';
@@ -31,6 +31,20 @@ const bigBtn =
 const chip =
   'inline-flex min-h-12 items-center rounded-full border border-line bg-paper px-4 text-[1.0625rem] font-semibold aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand';
 
+/** PC(가로 1024px 이상)인지. PC는 달력 옆 칸에서, 폰은 아래에서 올라오는 창에서 바꿔요 */
+const DESKTOP = '(min-width: 1024px)';
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(DESKTOP);
+      m.addEventListener('change', cb);
+      return () => m.removeEventListener('change', cb);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
+}
+
 /** 이 날 이 상태가 '원래'(바꾸지 않은) 상태인지 계산할 때 쓰는 규칙: 날짜 하나만 뺀 것 */
 function withoutDay(schedule: ScheduleRules, d: string): ScheduleRules {
   const overrides = { ...schedule.overrides };
@@ -53,6 +67,7 @@ export default function EasyCalendar({
   onClosuresChanged,
   onScheduleSaved,
   onPick,
+  children,
 }: {
   user: User;
   items: Closure[];
@@ -62,7 +77,10 @@ export default function EasyCalendar({
   onScheduleSaved: (next: SiteContent) => void;
   /** 등록된 휴진의 팝업 기간을 바꾸러 아래 목록으로 */
   onPick: (c: Closure) => void;
+  /** 오른쪽 칸(PC) / 달력 아래(폰)에 들어갈 것: 예정된 휴진 목록 등 */
+  children?: ReactNode;
 }) {
+  const desktop = useIsDesktop();
   const today = kstDate();
   const thisMonth = today.slice(0, 7);
   const [ym, setYm] = useState(thisMonth);
@@ -70,87 +88,109 @@ export default function EasyCalendar({
   const [done, setDone] = useState<{ text: string; preview?: Closure } | null>(null);
   const [preview, setPreview] = useState<Closure | null>(null);
 
-  return (
-    <section aria-labelledby="easy-cal" className="mt-8 rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6 md:p-8">
-      <h2 id="easy-cal" className="text-h3 font-bold">
-        진료 · 휴진 달력
-      </h2>
-      <p className="mt-2 text-[1.0625rem] text-ink-muted">바꾸고 싶은 날짜를 눌러 주세요.</p>
+  const sheet = day && (
+    <DaySheet
+      key={day}
+      inline={desktop}
+      user={user}
+      day={day}
+      items={items}
+      rows={rows}
+      schedule={schedule}
+      onClose={() => setDay(null)}
+      onPick={(c) => {
+        setDay(null);
+        onPick(c);
+      }}
+      onDone={async (result) => {
+        setDay(null);
+        setDone(result);
+        if (result.schedule) onScheduleSaved(result.schedule);
+        if (result.closuresChanged) await onClosuresChanged();
+      }}
+    />
+  );
 
-      <div className="mt-5">
-        <MonthCalendar
-          ym={ym}
-          size="lg"
-          closures={items}
-          rows={rows}
-          schedule={schedule}
-          today={today}
-          onDayClick={(d) => {
-            setDone(null);
-            setDay(d);
-          }}
-          disabled={(d) => d < today}
-          caption="진료·휴진 달력. 날짜를 누르면 바꿀 수 있어요"
-          nav={{
-            prev: (
-              <button type="button" aria-label="이전 달" disabled={ym <= thisMonth} onClick={() => setYm(addMonths(ym, -1))} className={navBtn}>
-                ‹
-              </button>
-            ),
-            next: (
-              <button
-                type="button"
-                aria-label="다음 달"
-                disabled={ym >= addMonths(thisMonth, 12)}
-                onClick={() => setYm(addMonths(ym, 1))}
-                className={navBtn}
-              >
-                ›
-              </button>
-            ),
-          }}
-        />
-        <div className="mt-3">
-          <CalendarLegend size="lg" />
+  const doneBox = done && (
+    <div role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-[1.0625rem] font-semibold">
+      {done.text}
+      {done.preview && (
+        <button type="button" onClick={() => setPreview(done.preview!)} className={`${secondaryCls} mt-3 w-full border-ink font-semibold`}>
+          홈페이지 팝업 미리보기
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <section aria-labelledby="easy-cal" className="rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6 md:p-8">
+        <h2 id="easy-cal" className="text-h3 font-bold">
+          진료 · 휴진 달력
+        </h2>
+        <p className="mt-2 text-[1.0625rem] text-ink-muted">바꾸고 싶은 날짜를 눌러 주세요.</p>
+
+        <div className="mt-5">
+          <MonthCalendar
+            ym={ym}
+            size="lg"
+            closures={items}
+            rows={rows}
+            schedule={schedule}
+            today={today}
+            selected={day && desktop ? new Set([day]) : undefined}
+            onDayClick={(d) => {
+              setDone(null);
+              setDay(d);
+            }}
+            disabled={(d) => d < today}
+            caption="진료·휴진 달력. 날짜를 누르면 바꿀 수 있어요"
+            nav={{
+              prev: (
+                <button type="button" aria-label="이전 달" disabled={ym <= thisMonth} onClick={() => setYm(addMonths(ym, -1))} className={navBtn}>
+                  ‹
+                </button>
+              ),
+              next: (
+                <button
+                  type="button"
+                  aria-label="다음 달"
+                  disabled={ym >= addMonths(thisMonth, 12)}
+                  onClick={() => setYm(addMonths(ym, 1))}
+                  className={navBtn}
+                >
+                  ›
+                </button>
+              ),
+            }}
+          />
+          <div className="mt-3">
+            <CalendarLegend size="lg" />
+          </div>
         </div>
+
+        {!desktop && doneBox && <div className="mt-5">{doneBox}</div>}
+      </section>
+
+      <div>
+        {/* PC: 고른 날짜를 바로 옆에서 바꿔요 */}
+        {desktop && (
+          <div className="mb-6">
+            {sheet || (
+              <div className="rounded-[1.75rem] border border-line bg-surface p-6">
+                {doneBox ?? (
+                  <p className="text-[1.0625rem] text-ink-muted">
+                    왼쪽 달력에서 날짜를 누르면 여기에서 <strong className="font-semibold text-ink">진료해요 / 쉬어요</strong>를 고를 수 있어요.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {children}
       </div>
 
-      {done && (
-        <div role="status" className="mt-5 rounded-xl bg-brand-soft px-4 py-3 text-[1.0625rem] font-semibold">
-          {done.text}
-          {done.preview && (
-            <button
-              type="button"
-              onClick={() => setPreview(done.preview!)}
-              className={`${secondaryCls} mt-3 w-full border-ink font-semibold`}
-            >
-              홈페이지 팝업 미리보기
-            </button>
-          )}
-        </div>
-      )}
-
-      {day && (
-        <DaySheet
-          key={day}
-          user={user}
-          day={day}
-          items={items}
-          rows={rows}
-          schedule={schedule}
-          onClose={() => setDay(null)}
-          onPick={(c) => {
-            setDay(null);
-            onPick(c);
-          }}
-          onDone={async (result) => {
-            setDay(null);
-            setDone(result);
-            if (result.schedule) onScheduleSaved(result.schedule);
-            if (result.closuresChanged) await onClosuresChanged();
-          }}
-        />
-      )}
+      {!desktop && sheet}
 
       {preview && (
         <NoticeDialog
@@ -160,7 +200,7 @@ export default function EasyCalendar({
           onClose={() => setPreview(null)}
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -168,6 +208,7 @@ type SheetResult = { text: string; preview?: Closure; schedule?: SiteContent; cl
 
 /** 날짜를 누르면 아래에서 올라오는 선택창 */
 function DaySheet({
+  inline = false,
   user,
   day,
   items,
@@ -185,12 +226,15 @@ function DaySheet({
   onClose: () => void;
   onPick: (c: Closure) => void;
   onDone: (r: SheetResult) => Promise<void>;
+  /** PC: 창 대신 달력 옆 칸에 그대로 */
+  inline?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (el && !el.open) el.showModal();
-  }, []);
+    if (!inline && el && !el.open) el.showModal();
+  }, [inline]);
+  const close = () => (inline ? onClose() : ref.current?.close());
 
   const info = dayInfo(day, items, rows, schedule);
   const [choice, setChoice] = useState<'open' | 'closed' | null>(null);
@@ -282,13 +326,7 @@ function DaySheet({
 
   const isOpen = info.kind === 'open';
 
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby="day-sheet-title"
-      onClose={onClose}
-      className="m-auto mb-0 max-h-[92svh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-black/50 md:mb-auto md:max-w-[32rem] md:rounded-3xl"
-    >
+  const body = (
       <div className="px-5 pt-6 pb-6 sm:px-7">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -297,7 +335,7 @@ function DaySheet({
             </h2>
             <p className="mt-1 text-[1.0625rem] text-ink-muted">지금: {nowText}</p>
           </div>
-          <button type="button" onClick={() => ref.current?.close()} className={secondaryCls}>
+          <button type="button" onClick={close} className={secondaryCls}>
             닫기
           </button>
         </div>
@@ -450,6 +488,23 @@ function DaySheet({
           </p>
         )}
       </div>
+  );
+
+  if (inline) {
+    return (
+      <section aria-labelledby="day-sheet-title" className="rounded-[1.75rem] border-2 border-ink bg-surface">
+        {body}
+      </section>
+    );
+  }
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="day-sheet-title"
+      onClose={onClose}
+      className="m-auto mb-0 max-h-[92svh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-black/50 md:mb-auto md:max-w-[32rem] md:rounded-3xl"
+    >
+      {body}
     </dialog>
   );
 }
