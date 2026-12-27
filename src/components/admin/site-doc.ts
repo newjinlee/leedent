@@ -17,7 +17,7 @@ export async function loadSite(): Promise<SiteContent> {
 
 /**
  * 최신 값을 다시 읽어서 일부만 바꿔 저장해요.
- * '문구 수정' 탭과 '휴진 관리' 탭이 같은 문서를 쓰니까, 서로 고친 걸 덮어쓰지 않게요.
+ * '콘텐츠 수정' 탭과 '진료시간 · 휴진' 탭이 같은 문서를 쓰니까, 서로 고친 걸 덮어쓰지 않게요.
  */
 export async function updateSite(user: User, mutate: (c: SiteContent) => void): Promise<SiteContent> {
   const next = await loadSite();

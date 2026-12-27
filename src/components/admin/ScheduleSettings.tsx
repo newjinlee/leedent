@@ -2,18 +2,17 @@
 
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
-import { DAY_NAMES, DAY_ORDER, type HoursDay, type SiteContent } from '@/lib/site-content';
+import { DAY_NAMES, LIMITS, validDay, type HoursDay, type SiteContent } from '@/lib/site-content';
 import { adminMessage, primaryCls } from './admin-ui';
+import { HoursEditor } from './content/HoursEditor';
 import { updateSite } from './site-doc';
-
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const chip =
   'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-line bg-paper px-4 text-[1.0625rem] font-semibold aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand';
 
 /**
- * 정기 휴진 설정 (휴진 관리 탭 위쪽)
- * - 쉬는 요일 고르기 (진료 시간 자체는 '문구 수정' 탭에서)
+ * 진료시간 · 매주 쉬는 요일 (진료시간 · 휴진 탭 아래쪽, 접혀 있어요)
+ * - 요일마다 진료시간·점심시간, 쉬는 요일
  * - 공휴일이 있는 주에 정기 휴진 요일에도 진료할지
  */
 export default function ScheduleSettings({
@@ -25,41 +24,31 @@ export default function ScheduleSettings({
   site: SiteContent;
   onSaved: (next: SiteContent) => void;
 }) {
-  const [closedDays, setClosedDays] = useState(() => site.hours.map((h) => h.closed));
+  const [hours, setHours] = useState<HoursDay[]>(() => structuredClone(site.hours));
   const [holidayWeekOpen, setHolidayWeekOpen] = useState(site.schedule.holidayWeekOpen);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const dirty =
-    holidayWeekOpen !== site.schedule.holidayWeekOpen || closedDays.some((c, i) => c !== site.hours[i].closed);
-  const weekdayClosed = [1, 2, 3, 4, 5].filter((i) => closedDays[i]);
-  const allClosed = closedDays.every(Boolean);
+  const dirty = holidayWeekOpen !== site.schedule.holidayWeekOpen || JSON.stringify(hours) !== JSON.stringify(site.hours);
+  const weekdayClosed = [1, 2, 3, 4, 5].filter((i) => hours[i].closed);
+  const allClosed = hours.every((h) => h.closed);
+  const valid = !allClosed && hours.every((h) => validDay(h) && h.note.trim().length <= LIMITS.dayNote);
 
   const save = async () => {
-    if (allClosed) return;
+    if (!valid) return;
     setBusy(true);
     setStatus(null);
     try {
       const next = await updateSite(user, (c) => {
-        // 다시 진료하는 요일에 시간이 비어 있으면 다른 평일 시간을 가져와요
-        const ref = c.hours.find((h, i) => !h.closed && i >= 1 && i <= 5) ?? c.hours.find((h) => !h.closed);
-        c.hours = c.hours.map((h, i): HoursDay => {
-          const closed = closedDays[i];
-          if (closed) return { ...h, closed: true, note: h.note || '정기 휴진' };
-          const times = TIME.test(h.open) && TIME.test(h.close) ? h : ref ?? h;
-          return {
-            ...h,
-            closed: false,
-            open: times.open,
-            close: times.close,
-            lunchStart: h.closed ? times.lunchStart : h.lunchStart,
-            lunchEnd: h.closed ? times.lunchEnd : h.lunchEnd,
-            note: '',
-          };
-        });
+        c.hours = hours.map((h) =>
+          h.closed
+            ? { ...h, note: h.note.trim() }
+            : { ...h, note: '', ...(h.lunchStart && h.lunchEnd ? {} : { lunchStart: '', lunchEnd: '' }) },
+        );
         c.schedule.holidayWeekOpen = holidayWeekOpen;
       });
       onSaved(next);
+      setHours(structuredClone(next.hours));
       setStatus({ ok: true, text: '저장했습니다. 1분 안에 사이트에 반영됩니다.' });
     } catch (err) {
       setStatus({ ok: false, text: adminMessage(err) });
@@ -70,49 +59,18 @@ export default function ScheduleSettings({
 
   return (
     <section aria-labelledby="schedule-settings" className="pb-4">
-      {/* 바깥 '매주 쉬는 요일 바꾸기' 접기 제목이 보이는 제목 역할 */}
+      {/* 바깥 접기 제목이 보이는 제목 역할 */}
       <h2 id="schedule-settings" className="sr-only">
-        정기 휴진 설정
+        진료시간 · 매주 쉬는 요일
       </h2>
 
-      <fieldset>
-        <legend className="text-[1rem] font-semibold">매주 쉬는 요일</legend>
-        <p className="mt-1 text-[0.9375rem] text-ink-muted">누르면 쉬는 요일 ↔ 진료하는 요일이 바뀝니다. 공휴일은 따로 정하지 않아도 늘 쉬어요.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {DAY_ORDER.map((i) => (
-            <button
-              key={i}
-              type="button"
-              aria-pressed={closedDays[i]}
-              aria-label={`${DAY_NAMES[i]}요일 ${closedDays[i] ? '휴진' : '진료'}`}
-              onClick={() => setClosedDays((d) => d.map((v, j) => (j === i ? !v : v)))}
-              className={chip}
-            >
-              {DAY_NAMES[i]}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[0.9375rem]">
-          {closedDays.some(Boolean) ? (
-            <>
-              <strong className="font-semibold">
-                {DAY_ORDER.filter((i) => closedDays[i])
-                  .map((i) => `${DAY_NAMES[i]}요일`)
-                  .join(' · ')}
-              </strong>{' '}
-              휴진
-            </>
-          ) : (
-            '매일 진료 (공휴일 제외)'
-          )}
+      <p className="text-[0.9375rem] text-ink-muted">요일마다 진료시간을 고르고, 쉬는 요일은 &lsquo;휴진&rsquo;에 체크하세요. 공휴일은 따로 정하지 않아도 늘 쉬어요.</p>
+      <HoursEditor value={hours} onChange={setHours} />
+      {allClosed && (
+        <p role="alert" className="mt-2 font-semibold">
+          모든 요일을 쉬는 날로 할 수는 없습니다.
         </p>
-        {allClosed && (
-          <p role="alert" className="mt-2 font-semibold">
-            모든 요일을 쉬는 날로 할 수는 없습니다.
-          </p>
-        )}
-        <p className="mt-1 text-[0.875rem] text-ink-muted">진료 시간·점심시간은 &lsquo;문구 수정&rsquo; 탭의 진료시간에서 바꿀 수 있어요.</p>
-      </fieldset>
+      )}
 
       <fieldset className="mt-6" disabled={weekdayClosed.length === 0}>
         <legend className="text-[1rem] font-semibold">공휴일이 있는 주</legend>
@@ -136,8 +94,8 @@ export default function ScheduleSettings({
           {status.text}
         </p>
       )}
-      <button type="button" onClick={save} disabled={!dirty || busy || allClosed} className={`${primaryCls} mt-6 w-full`}>
-        {busy ? '저장 중…' : dirty ? '정기 휴진 설정 저장' : '바뀐 내용 없음'}
+      <button type="button" onClick={save} disabled={!dirty || busy || !valid} className={`${primaryCls} mt-6 w-full`}>
+        {busy ? '저장 중…' : dirty ? '진료시간 저장' : '바뀐 내용 없음'}
       </button>
     </section>
   );

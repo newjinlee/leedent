@@ -21,7 +21,7 @@ const primary = primaryCls;
 const secondary = secondaryCls;
 const message = adminMessage;
 
-/** 원장님 관리 화면: 로그인 → [휴진 관리 | 문구 수정 | 사진] */
+/** 원장님 관리 화면: 로그인 → [진료시간 · 휴진 | 콘텐츠 수정 | 사진] */
 export default function AdminApp() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
 
@@ -81,7 +81,7 @@ function Login() {
       <h1 id="login-title" className="mt-2 text-h2">
         병원 관리
       </h1>
-      <p className="mt-2 text-body text-ink-muted">로그인하면 휴진 등록, 홈페이지 문구 수정, 사진 올리기를 할 수 있습니다.</p>
+      <p className="mt-2 text-body text-ink-muted">로그인하면 진료시간·휴진, 홈페이지 콘텐츠 수정, 사진 올리기를 할 수 있습니다.</p>
       <label className="mt-8 block text-[1rem] font-semibold">
         이메일
         <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
@@ -110,8 +110,8 @@ function Login() {
 }
 
 const TABS = [
-  { id: 'closures', label: '휴진 관리' },
-  { id: 'content', label: '문구 수정' },
+  { id: 'closures', label: '진료시간 · 휴진' },
+  { id: 'content', label: '콘텐츠 수정' },
   { id: 'photos', label: '사진' },
 ] as const;
 
@@ -148,11 +148,7 @@ function Dashboard({ user }: { user: User }) {
 
       {tab === 'closures' && <ClosuresPanel user={user} />}
       {/* 글 고치기·사진은 PC에서도 읽기 편한 폭으로 */}
-      {tab === 'content' && (
-        <div className="mx-auto max-w-[44rem]">
-          <ContentEditor user={user} />
-        </div>
-      )}
+      {tab === 'content' && <ContentEditor user={user} />}
       {tab === 'photos' && (
         <div className="mx-auto max-w-[44rem]">
           <PhotoManager user={user} />
@@ -227,7 +223,7 @@ function ClosuresPanel({ user }: { user: User }) {
         )}
         <ClosureList items={items} onDeleted={changed} focus={focus} />
         <details className="mt-8 rounded-[1.75rem] border border-line bg-surface px-4 sm:px-6 md:px-8 lg:mt-6 lg:px-6 [&[open]]:pb-2">
-          <summary className="min-h-16 cursor-pointer py-5 text-[1.125rem] font-bold">매주 쉬는 요일 바꾸기</summary>
+          <summary className="min-h-16 cursor-pointer py-5 text-[1.125rem] font-bold">진료시간 · 매주 쉬는 요일 바꾸기</summary>
           <ScheduleSettings user={user} site={site} onSaved={setSite} />
         </details>
       </EasyCalendar>
