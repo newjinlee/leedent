@@ -12,6 +12,7 @@ import { clinic } from '@/data/clinic';
 export const metadata: Metadata = {
   title: '오시는 길',
   description: `${clinic.address.road}. 버스·주차 안내.`,
+  alternates: { canonical: '/location' },
 };
 
 export default function LocationPage() {

@@ -36,6 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return {
     title: `${found.meta.label} | 진접 치과`,
     description: `${found.content.headline}. ${clinic.doctor.specialty}가 직접 진료하는 남양주 진접 ${clinic.name}.`,
+    alternates: { canonical: `/treatments/${found.meta.slug}` },
   };
 }
 

@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import './globals.css';
 import { pretendard } from './fonts';
 import { clinic } from '@/data/clinic';
+import { SITE_URL } from '@/data/site';
 import { DEFAULT_THEME } from '@/data/themes';
 import SkipLink from '@/components/layout/SkipLink';
 import { ClosuresProvider } from '@/components/common/ClosuresProvider';
@@ -27,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const content = await getSiteContent();
   return {
     // 공유 미리보기 이미지 주소를 절대경로로 만들 때 써요 (도메인을 연결하면 NEXT_PUBLIC_SITE_URL 만 바꾸면 돼요)
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://leedent.co.kr'),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: `${clinic.name} | 남양주 진접 치과보철과 전문의`,
       template: `%s | ${clinic.name}`,
@@ -49,6 +50,8 @@ export async function generateMetadata(): Promise<Metadata> {
       description: content.share.description,
       images: [OG_IMAGE],
     },
+    // 네이버 서치어드바이저 소유확인. 1년마다 갱신할 때도 필요하니 지우지 마세요
+    verification: { other: { 'naver-site-verification': 'bc55877fdab0ef0d6de2c62536b580474eb4d5f6' } },
     formatDetection: { telephone: true, address: false, email: false },
   };
 }

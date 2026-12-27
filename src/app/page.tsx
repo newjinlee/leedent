@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import Button from '@/components/common/Button';
@@ -9,6 +10,7 @@ import SectionHeader from '@/components/common/SectionHeader';
 import TodayStatus from '@/components/common/TodayStatus';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
 import TreatmentIcon from '@/components/common/TreatmentIcon';
+import ClinicJsonLd from '@/components/home/ClinicJsonLd';
 import ConcernTabs from '@/components/home/ConcernTabs';
 import KakaoMap from '@/components/location/KakaoMap';
 import { clinic, treatments } from '@/data/clinic';
@@ -19,6 +21,8 @@ import { getSiteContent } from '@/lib/site-content-server';
 import { getShowPhotos, type ShowPhoto } from '@/lib/photos';
 import PhotoImage from '@/components/common/PhotoImage';
 
+export const metadata: Metadata = { alternates: { canonical: '/' } };
+
 /**
  * 메인: 누구인가 → 내 고민은 → 어떻게 진료하나 → 무엇을 하나 → 어떤 곳인가 → 언제·어디로 → 전화
  * 색은 로비 사인월(서리 유리 + 검정 글자 + 은빛 사과) 기준 실버 테마.
@@ -28,6 +32,7 @@ export default async function HomePage() {
   const [content, { photos }] = await Promise.all([getSiteContent(), getShowPhotos()]);
   return (
     <>
+      <ClinicJsonLd />
       <Hero content={content} />
       <Doctor content={content} />
       <Concerns />

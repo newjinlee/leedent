@@ -13,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: '원장 소개',
     description: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장. ${content.slogan}`,
+    alternates: { canonical: '/about/doctor' },
   };
 }
 

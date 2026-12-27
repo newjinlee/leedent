@@ -7,7 +7,10 @@ import TreatmentIcon from '@/components/common/TreatmentIcon';
 import { treatments } from '@/data/clinic';
 import { getSiteContent } from '@/lib/site-content-server';
 
-export const metadata: Metadata = { title: '진료과목' };
+export const metadata: Metadata = {
+  title: '진료과목',
+  alternates: { canonical: '/treatments' },
+};
 
 export default async function TreatmentsPage() {
   const content = await getSiteContent();

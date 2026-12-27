@@ -4,7 +4,10 @@ import PageHeader from '@/components/common/PageHeader';
 import PhotoImage from '@/components/common/PhotoImage';
 import { getShowPhotos } from '@/lib/photos';
 
-export const metadata: Metadata = { title: '둘러보기 · 장비' };
+export const metadata: Metadata = {
+  title: '둘러보기 · 장비',
+  alternates: { canonical: '/about/gallery' },
+};
 
 export default async function GalleryPage() {
   // 원장님이 /admin '사진' 탭에서 올린 사진 (최대 10장). 없으면 기본 사진
