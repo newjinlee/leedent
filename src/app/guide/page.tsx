@@ -12,7 +12,7 @@ import { insuranceItems, insuranceUpdatedAt } from '@/data/insurance';
 
 export const metadata: Metadata = {
   title: '진료 안내',
-  description: `${clinic.name} 진료시간, 전화 예약 방법, 임플란트·틀니 건강보험 적용 안내`,
+  description: `남양주 진접 ${clinic.name} 진료시간, 전화 예약 방법, 임플란트·틀니 건강보험 적용 안내`,
   alternates: { canonical: '/guide' },
 };
 

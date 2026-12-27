@@ -8,6 +8,7 @@ import { DEFAULT_THEME } from '@/data/themes';
 import SkipLink from '@/components/layout/SkipLink';
 import { ClosuresProvider } from '@/components/common/ClosuresProvider';
 import { fetchClosures } from '@/lib/closures';
+import { AREA, SEARCH_KEYWORDS } from '@/data/seo';
 import { SiteContentProvider, type ClientContent } from '@/components/common/SiteContentProvider';
 import { getSiteContent } from '@/lib/site-content-server';
 import type { TreatmentSlug } from '@/data/clinic';
@@ -30,11 +31,12 @@ export async function generateMetadata(): Promise<Metadata> {
     // 공유 미리보기 이미지 주소를 절대경로로 만들 때 써요 (도메인을 연결하면 NEXT_PUBLIC_SITE_URL 만 바꾸면 돼요)
     metadataBase: new URL(SITE_URL),
     title: {
-      default: `${clinic.name} | 남양주 진접 치과보철과 전문의`,
+      default: `${clinic.name} | 남양주 진접 치과 · 치과보철과 전문의`,
       template: `%s | ${clinic.name}`,
     },
-    description: `${clinic.openedYear}년 진접에 개원한 치과보철과 전문의 치과입니다. ${content.slogan}`,
-    keywords: ['진접 치과', '장현 치과', '남양주 치과', '보철과 전문의', '임플란트', '틀니', clinic.name],
+    // 지역 검색어(진접·남양주·장현리)가 설명에 자연스럽게 들어가게
+    description: `${AREA.line}(장현천로 28) 치과보철과 전문의 치과. ${clinic.openedYear}년 진접에 개원했습니다. ${content.slogan}`,
+    keywords: SEARCH_KEYWORDS,
     openGraph: {
       type: 'website',
       locale: 'ko_KR',

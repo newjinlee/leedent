@@ -34,8 +34,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const found = await find(slug);
   if (!found) return { title: '진료과목' };
   return {
-    title: `${found.meta.label} | 진접 치과`,
-    description: `${found.content.headline}. ${clinic.doctor.specialty}가 직접 진료하는 남양주 진접 ${clinic.name}.`,
+    // 예: '임플란트 · 남양주 진접 치과 | 이종석치과의원'
+    title: `${found.meta.label} · 남양주 진접 치과`,
+    description: `${found.content.headline}. 남양주 진접읍 장현리 ${clinic.doctor.specialty}가 직접 진료하는 ${clinic.name}.`,
     alternates: { canonical: `/treatments/${found.meta.slug}` },
   };
 }
@@ -137,6 +138,21 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
       {/* FAQ (원장님이 질문을 모두 지우면 숨겨요) */}
       {content.faq.length > 0 && (
         <section aria-labelledby="faq">
+          {/* 검색·AI 답변용: 원장님이 고친 질문·답변 그대로 */}
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                '@context': 'https://schema.org',
+                '@type': 'FAQPage',
+                mainEntity: content.faq.map((f) => ({
+                  '@type': 'Question',
+                  name: f.title,
+                  acceptedAnswer: { '@type': 'Answer', text: f.body },
+                })),
+              }).replace(/</g, '\\u003c'),
+            }}
+          />
           <Container className="py-12 md:py-16">
             <h2 id="faq" className="text-h2">
               자주 묻는 질문

@@ -19,7 +19,7 @@ export default async function Footer() {
           <div>
             <Logo tone="light" />
             <p className="mt-5 max-w-[22rem] text-[1.0625rem] leading-relaxed font-medium text-paper/90">{content.slogan}</p>
-            <p className="mt-2 text-caption text-paper/70">{clinic.openedYear}년부터 진접에서 진료하고 있습니다.</p>
+            <p className="mt-2 text-caption text-paper/70">{clinic.openedYear}년부터 남양주 진접(장현리)에서 진료하고 있습니다.</p>
           </div>
 
           <div>

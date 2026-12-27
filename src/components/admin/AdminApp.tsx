@@ -301,7 +301,7 @@ function ClosureList({
                 onClick={() => setEditId(editId === c.id ? null : c.id)}
                 className={secondary}
               >
-                팝업 기간
+                팝업 수정
               </button>
             )}
             {confirmId === c.id ? (

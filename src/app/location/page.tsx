@@ -10,15 +10,15 @@ import KakaoMap from '@/components/location/KakaoMap';
 import { clinic } from '@/data/clinic';
 
 export const metadata: Metadata = {
-  title: '오시는 길',
-  description: `${clinic.address.road}. 버스·주차 안내.`,
+  title: '오시는 길 · 남양주 진접 장현리',
+  description: `${clinic.address.road} (지번 진접읍 장현리 350-1). 진접농협 정류장·오남역에서 오시는 길과 주차 안내.`,
   alternates: { canonical: '/location' },
 };
 
 export default function LocationPage() {
   return (
     <>
-      <PageHeader eyebrow="오시는 길" title="오시는 길" description="우경메디플라자 6층 602호입니다." />
+      <PageHeader eyebrow="오시는 길" title="오시는 길" description="남양주시 진접읍 장현리, 우경메디플라자 6층 602호입니다." />
 
       <section aria-label="지도" className="bg-surface pt-10 md:pt-14">
         <Container>

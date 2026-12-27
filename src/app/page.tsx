@@ -11,6 +11,7 @@ import TodayStatus from '@/components/common/TodayStatus';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
 import TreatmentIcon from '@/components/common/TreatmentIcon';
 import ClinicJsonLd from '@/components/home/ClinicJsonLd';
+import { fetchClosures } from '@/lib/closures';
 import ConcernTabs from '@/components/home/ConcernTabs';
 import KakaoMap from '@/components/location/KakaoMap';
 import { clinic, treatments } from '@/data/clinic';
@@ -29,10 +30,10 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
  */
 export default async function HomePage() {
   // 원장님이 /admin '문구 수정'에서 고친 문구 (없으면 코드 기본값)
-  const [content, { photos }] = await Promise.all([getSiteContent(), getShowPhotos()]);
+  const [content, { photos }, closures] = await Promise.all([getSiteContent(), getShowPhotos(), fetchClosures()]);
   return (
     <>
-      <ClinicJsonLd />
+      <ClinicJsonLd content={content} closures={closures} />
       <Hero content={content} />
       <Doctor content={content} />
       <Concerns />

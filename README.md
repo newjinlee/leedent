@@ -131,3 +131,11 @@ research/                 수집 자료 (clinic-info.md, clinic.json, 사진)
 2. Authentication → 로그인 방법 → 이메일/비밀번호 사용 설정 → 사용자 탭에서 원장님 계정 추가
 3. Firestore Database 만들기 (위치: asia-northeast3 서울) → 규칙 탭에 `firestore.rules` 내용 붙여넣기 → 원장님 이메일로 바꾸고 게시
 4. 배포 시 Netlify 환경변수에도 같은 4개 값 넣기
+
+## 검색 · AI 검색 (SEO · GEO)
+
+- 지역 검색어: 진접 치과 · 남양주 치과 · 장현리 치과 · 장현 치과 (`src/data/seo.ts`). 제목·설명·본문(푸터·오시는 길)·구조화 데이터에 지역 이름이 자연스럽게 들어가 있어요. 같은 말을 억지로 반복하지 않아요.
+- 구조화 데이터(schema.org): 첫 화면에 `Dentist`(주소·좌표·진료시간·임시 휴진·원장·진료 분야, `src/components/home/ClinicJsonLd.tsx`), 진료과목 페이지에 `FAQPage`(원장님이 고친 자주 묻는 질문 그대로). 진료시간·휴진은 /admin 값으로 자동.
+- `/llms.txt`: AI 검색이 먼저 읽을 병원 요약 (`src/app/llms.txt/route.ts`), 1분마다 최신 값으로.
+- 사이트 밖이 더 중요해요: 네이버 플레이스(진료시간·휴진·사진·키워드), 네이버 서치어드바이저에 사이트맵 제출, 구글 비즈니스 프로필. 이름·주소·전화를 어디서나 똑같이.
+
