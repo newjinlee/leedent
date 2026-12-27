@@ -2,6 +2,18 @@
 
 import type { User } from 'firebase/auth';
 import { addDoc, Bytes, collection, deleteDoc, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import {
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, rectSwappingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import NextImage from 'next/image';
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { refreshSite } from '@/app/admin/actions';
@@ -16,7 +28,8 @@ import { Editable } from './content/Editable';
  * 원장님 '사진' 탭: 사이트 '둘러보기'와 같은 모양에서 사진을 올리고, 이름·순서를 바꾸고, 바꾸거나 지워요.
  * - 앞의 5장은 첫 화면 콜라주 모양 그대로, 나머지는 '둘러보기 · 장비' 페이지에만
  * - 사진 위 이름표를 눌러 바로 고치면 자동 저장
- * - PC: 끌어서 순서 바꾸기, 파일을 끌어다 놓아 올리기 / 폰: ← → 버튼
+ * - 사진을 끌어서 다른 사진 자리에 놓으면 두 사진 자리가 바뀌어요 (폰은 꾹 눌렀다가 끌기)
+ * - PC: 사진 파일을 끌어다 놓아도 올라가요
  * - 최대 10장
  * - 올릴 때 휴대폰에서 자동으로 줄여요 (긴 변 1600px + 목록용 800px, 합쳐서 1MB 이하)
  * - 첫 화면 '둘러보기'에는 앞의 5장, '둘러보기 · 장비' 페이지에는 전부 나와요
@@ -148,7 +161,12 @@ export default function PhotoManager({ user }: { user: User }) {
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [dropping, setDropping] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const dragFrom = useRef<number | null>(null);
+  // 마우스: 조금 움직이면 끌기 시작 (이름표 누르기는 그대로) / 폰: 꾹 누르면 끌기 (밀면 화면 스크롤)
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const load = useCallback(async () => {
     try {
@@ -228,12 +246,11 @@ export default function PhotoManager({ user }: { user: User }) {
     await changed(`기본 사진 ${ok}장을 불러왔습니다. 이제 여기서 바로 지우거나 순서를 바꿀 수 있어요.`);
   };
 
-  /** from 번째 사진을 to 자리로 옮기고, 순서를 1, 2, 3 … 으로 다시 저장 */
+  /** from 번째 사진과 to 번째 사진의 자리를 바꾸고, 순서를 1, 2, 3 … 으로 다시 저장 */
   const reorder = async (from: number, to: number) => {
     if (!items || from === to || to < 0 || to >= items.length) return;
     const next = [...items];
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
+    [next[from], next[to]] = [next[to], next[from]];
     setItems(next.map((p, i) => ({ ...p, order: i + 1 })));
     try {
       const batch = writeBatch(firebase().db);
@@ -254,22 +271,16 @@ export default function PhotoManager({ user }: { user: User }) {
     if (e.dataTransfer.files.length && canAdd) upload(e.dataTransfer.files);
   };
 
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!items || !over || active.id === over.id) return;
+    reorder(
+      items.findIndex((p) => p.id === active.id),
+      items.findIndex((p) => p.id === over.id),
+    );
+  };
+
   const tile = (p: Photo, i: number, cls: string) => (
-    <PhotoTile
-      key={p.id}
-      photo={p}
-      index={i}
-      total={items!.length}
-      className={cls}
-      onMove={(by) => reorder(i, i + by)}
-      onDragStart={() => (dragFrom.current = i)}
-      onDropHere={() => {
-        if (dragFrom.current !== null) reorder(dragFrom.current, i);
-        dragFrom.current = null;
-      }}
-      onChanged={changed}
-      onError={setError}
-    />
+    <PhotoTile key={p.id} photo={p} index={i} className={cls} onChanged={changed} onError={setError} />
   );
 
   const pending = uploading ? Array.from({ length: uploading.total - uploading.done }, (_, k) => k) : [];
@@ -298,7 +309,8 @@ export default function PhotoManager({ user }: { user: User }) {
             둘러보기 사진 <span className="tabular text-ink-muted">{count}/{MAX_PHOTOS}장</span>
           </h2>
           <p className="mt-1 text-[0.9375rem] text-ink-muted">
-            사진 아래 이름표를 눌러 바로 고치세요. <span className="hidden lg:inline">사진을 끌어서 순서를 바꿀 수 있어요. </span>환자분 얼굴이 나온 사진은 올리지 마세요.
+            사진 아래 이름표를 눌러 바로 고치세요. 사진을 끌어서 다른 사진에 놓으면 자리가 바뀌어요
+            <span className="lg:hidden"> (꾹 눌렀다가 끌기)</span>. 환자분 얼굴이 나온 사진은 올리지 마세요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -351,7 +363,8 @@ export default function PhotoManager({ user }: { user: User }) {
         ) : items.length === 0 && !uploading ? (
           <Defaults onImport={importDefaults} />
         ) : (
-          <>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={items.map((p) => p.id)} strategy={rectSwappingStrategy}>
             {/* 첫 화면 둘러보기 */}
             <p className="text-eyebrow text-brand-deep">첫 화면 &lsquo;둘러보기&rsquo; · 앞의 {HOME_COUNT}장</p>
             <div
@@ -382,7 +395,8 @@ export default function PhotoManager({ user }: { user: User }) {
                 </div>
               </>
             )}
-          </>
+            </SortableContext>
+          </DndContext>
         )}
       </div>
       <p className="mt-3 text-[0.875rem] text-ink-muted">
@@ -423,6 +437,13 @@ function PendingTile({ className }: { className: string }) {
   );
 }
 
+/** 안쪽 버튼·이름표에서는 사진 끌기를 시작하지 않아요 */
+const stopDrag = {
+  onPointerDown: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+  onTouchStart: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+  onKeyDown: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+};
+
 function MenuButton({ children, onClick, disabled }: { children: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
@@ -443,28 +464,20 @@ const tool =
 function PhotoTile({
   photo,
   index,
-  total,
   className,
-  onMove,
-  onDragStart,
-  onDropHere,
   onChanged,
   onError,
 }: {
   photo: Photo;
   index: number;
-  total: number;
   className: string;
-  onMove: (by: number) => void;
-  onDragStart: () => void;
-  onDropHere: () => void;
   onChanged: (text: string) => Promise<void>;
   onError: (text: string) => void;
 }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({ id: photo.id });
   const [caption, setCaption] = useState(photo.caption);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [over, setOver] = useState(false);
   /** 폰: '⋯'를 누르면 사진 위에 큰 버튼 */
   const [menu, setMenu] = useState(false);
   const replaceRef = useRef<HTMLInputElement>(null);
@@ -502,25 +515,15 @@ function PhotoTile({
 
   return (
     <div
-      draggable={!busy}
-      onDragStart={(e) => {
-        e.dataTransfer.effectAllowed = 'move';
-        onDragStart();
-      }}
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('Files')) return;
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        if (e.dataTransfer.types.includes('Files')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        setOver(false);
-        onDropHere();
-      }}
-      className={`group relative overflow-hidden rounded-2xl bg-brand-soft lg:cursor-grab ${over ? 'ring-4 ring-ink' : ''} ${className}`}
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      aria-roledescription="끌어서 자리를 바꿀 수 있는 사진"
+      aria-label={`${index + 1}번 사진${photo.caption ? ` ${photo.caption}` : ''}`}
+      className={`group relative touch-manipulation overflow-hidden rounded-2xl bg-brand-soft select-none [-webkit-touch-callout:none] ${
+        isDragging ? 'z-30 cursor-grabbing shadow-2xl ring-4 ring-ink' : 'cursor-grab'
+      } ${isOver && !isDragging ? 'ring-4 ring-brand-deep' : ''} ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- 관리 화면 미리보기 */}
       <img src={photoUrl(photo, 'thumb')} alt={photo.caption || `사진 ${index + 1}`} draggable={false} className="absolute inset-0 h-full w-full object-cover saturate-[0.88]" />
@@ -531,16 +534,10 @@ function PhotoTile({
       </span>
 
       {/* 도구: PC는 마우스를 올리면 / 폰은 '⋯' 메뉴 */}
-      <button type="button" aria-label={`${index + 1}번 사진 메뉴`} aria-expanded={menu} onClick={() => setMenu(true)} className={`${tool} absolute top-2 right-2 text-[1.125rem] lg:hidden`}>
+      <button {...stopDrag} type="button" aria-label={`${index + 1}번 사진 메뉴`} aria-expanded={menu} onClick={() => setMenu(true)} className={`${tool} absolute top-2 right-2 text-[1.125rem] lg:hidden`}>
         ⋯
       </button>
-      <div className="absolute top-2 right-2 hidden gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 lg:flex">
-        <button type="button" aria-label={`${index + 1}번 사진 앞으로`} disabled={busy || index === 0} onClick={() => onMove(-1)} className={tool}>
-          ←
-        </button>
-        <button type="button" aria-label={`${index + 1}번 사진 뒤로`} disabled={busy || index === total - 1} onClick={() => onMove(1)} className={tool}>
-          →
-        </button>
+      <div {...stopDrag} className="absolute top-2 right-2 hidden gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 lg:flex">
         <button type="button" disabled={busy} onClick={pickReplacement} className={tool}>
           바꾸기
         </button>
@@ -552,13 +549,7 @@ function PhotoTile({
       <input ref={replaceRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={(e) => replace(e.target.files?.[0])} />
 
       {menu && (
-        <div className="absolute inset-0 z-20 grid grid-cols-2 content-center gap-1.5 bg-black/70 p-2 lg:hidden">
-          <MenuButton disabled={busy || index === 0} onClick={() => (setMenu(false), onMove(-1))}>
-            ← 앞으로
-          </MenuButton>
-          <MenuButton disabled={busy || index === total - 1} onClick={() => (setMenu(false), onMove(1))}>
-            뒤로 →
-          </MenuButton>
+        <div className="absolute inset-0 z-20 grid grid-cols-2 content-center gap-1.5 bg-black/70 p-2 lg:hidden" {...stopDrag}>
           <MenuButton disabled={busy} onClick={() => (setMenu(false), pickReplacement())}>
             바꾸기
           </MenuButton>
@@ -572,7 +563,8 @@ function PhotoTile({
       )}
 
       {/* 이름표: 사이트의 유리 이름표 자리에서 바로 고쳐요 */}
-      <div className="absolute right-3 bottom-3 left-3" onBlur={saveCaption}>
+      {/* 이름 고치는 중에는 끌기·키보드 끌기가 시작되지 않게 */}
+      <div className="absolute right-3 bottom-3 left-3 cursor-text" onBlur={saveCaption} {...stopDrag}>
         <span className="glass inline-block max-w-full rounded-2xl border border-white/70 px-3 py-1 text-[0.875rem] font-semibold text-ink">
           <Editable
             label={`${index + 1}번 사진 이름`}
@@ -593,7 +585,7 @@ function PhotoTile({
       {busy && <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 text-[0.9375rem] font-semibold">저장 중…</div>}
 
       {confirm && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/60 p-3 text-center text-white">
+        <div {...stopDrag} className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/60 p-3 text-center text-white">
           <p className="text-[1rem] font-semibold">이 사진을 지울까요?</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setConfirm(false)} className={`${secondaryCls} min-h-11 text-ink`}>
