@@ -37,6 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
     // 지역 검색어(진접·남양주·장현리)가 설명에 자연스럽게 들어가게
     description: `${AREA.line}(장현천로 28) 치과보철과 전문의 치과. ${clinic.openedYear}년 진접에 개원했습니다. ${content.slogan}`,
     keywords: SEARCH_KEYWORDS,
+    applicationName: clinic.name,
     openGraph: {
       type: 'website',
       locale: 'ko_KR',

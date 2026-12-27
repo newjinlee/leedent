@@ -8,7 +8,7 @@ import type { SiteContent } from '@/lib/site-content';
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
 /**
- * 검색엔진·AI 답변용 병원 정보 (schema.org Dentist).
+ * 검색엔진·AI 답변용 정보 (schema.org WebSite + Dentist, 첫 화면에만).
  * 진료시간·임시 휴진은 원장님이 /admin 에서 바꾼 값으로 그때그때 만들어요.
  * (공휴일·공휴일 있는 주의 목요일 진료처럼 규칙으로 정한 건 schema 로 표현할 수 없어서 description 에 적어요)
  */
@@ -31,8 +31,17 @@ export default function ClinicJsonLd({ content, closures }: { content: SiteConte
     .slice(0, 10)
     .map((c) => ({ '@type': 'OpeningHoursSpecification', validFrom: c.start, validThrough: c.end, opens: '00:00', closes: '00:00' }));
 
-  const data = {
-    '@context': 'https://schema.org',
+  // 구글 검색 결과 맨 위 '사이트 이름'(leedent.co.kr 대신 이종석치과의원)은 WebSite 의 name 으로 정해져요
+  const website = {
+    '@type': 'WebSite',
+    '@id': `${SITE_URL}/#website`,
+    name: clinic.name,
+    alternateName: ['이종석치과', '이종석 치과'],
+    url: new URL('/', SITE_URL).href,
+    inLanguage: 'ko-KR',
+  };
+
+  const dentist = {
     '@type': 'Dentist',
     '@id': `${SITE_URL}/#clinic`,
     name: clinic.name,
@@ -67,6 +76,7 @@ export default function ClinicJsonLd({ content, closures }: { content: SiteConte
     },
     sameAs: [clinic.links.naverPlace, clinic.links.naverCafe],
   };
+  const data = { '@context': 'https://schema.org', '@graph': [website, dentist] };
   return (
     <script
       type="application/ld+json"
