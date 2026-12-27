@@ -408,7 +408,7 @@ function PopupEditor({
           취소
         </button>
         <button type="button" onClick={save} disabled={busy || !popupValid(value)} className={`${primary} flex-1`}>
-          {busy ? '저장 중…' : '팝업 기간 저장'}
+          {busy ? '저장 중…' : '팝업 수정'}
         </button>
       </div>
     </div>
