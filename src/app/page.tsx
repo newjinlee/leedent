@@ -474,7 +474,7 @@ function ClosingCta() {
             <h2 id="closing-title" className="text-h2">
               치료가 필요한지부터 함께 확인합니다
             </h2>
-            <p className="mt-3 text-body text-ink-muted">예약은 전화로 받습니다. 진료 중에는 통화가 조금 늦어질 수 있습니다.</p>
+            <p className="mt-3 text-body text-ink-muted">전화로 예약 상담과 방문 일정을 확인할 수 있습니다. 방문 시 예약자 우선으로 진료됩니다.</p>
             <TodayStatus tone="bare" className="mt-4" />
           </div>
           <Button href={clinic.phoneHref} className="tabular w-full shrink-0 text-[1.125rem] md:w-auto md:min-w-[17rem]">
