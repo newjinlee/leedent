@@ -409,11 +409,12 @@ function Spaces({ photos }: { photos: ShowPhoto[] }) {
 /* ───────── 06 진료시간 · 오시는 길 ───────── */
 function Visit({ content }: { content: SiteContent }) {
   const hours = summarizeHours(content.hours, content.schedule);
-  // 제목은 방문을 돕는 말로 (휴진 요일은 시간표·헤더에 이미 보여요). 진료시간·주차 정보에서 만들어요
+  // 제목은 방문을 돕는 말로 (휴진 요일은 시간표·헤더에 이미 보여요). 진료시간·휴진 규칙에서 만들어요
   const sat = content.hours[6];
   const satLine = sat.closed ? '' : sat.close <= '13:00' ? '토요일 오전 진료' : '토요일 진료';
-  const freeParking = clinic.parking[0]?.match(/\d+시간 무료/)?.[0];
-  const visitTitle = [satLine, freeParking && `주차 ${freeParking}`].filter(Boolean).join(' · ') || hours.closedTitle;
+  // 공휴일이 있는 주에 정기 휴진 요일(목)에도 진료하면 '공휴일 대체 진료'
+  const holidaySwap = content.schedule.holidayWeekOpen && [1, 2, 3, 4, 5].some((i) => content.hours[i].closed) ? '공휴일 대체 진료' : '';
+  const visitTitle = [satLine, holidaySwap].filter(Boolean).join(' · ') || hours.closedTitle;
   return (
     <section aria-labelledby="visit-title" className="section-y">
       <Container>
