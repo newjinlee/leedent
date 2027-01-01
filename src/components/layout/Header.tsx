@@ -9,6 +9,7 @@ import Logo from './Logo';
 import MobileMenu from './MobileMenu';
 import { clinic, navigation, type NavItem } from '@/data/clinic';
 import { useSiteContent } from '@/components/common/SiteContentProvider';
+import { useHideOnScroll } from '@/lib/use-hide-on-scroll';
 
 function isActive(pathname: string, item: NavItem) {
   if (item.children) return item.children.some((c) => pathname.startsWith(c.href)) || pathname.startsWith(item.href);
@@ -24,6 +25,9 @@ export default function Header() {
   const navRef = useRef<HTMLElement>(null);
   const menuId = useId();
   const [scrolled, setScrolled] = useState(false);
+  /** 모바일·태블릿: 아래로 읽는 동안 헤더를 위로 숨겨 본문을 넓게 (PC는 그대로 고정) */
+  const hideOnScroll = useHideOnScroll();
+  const tucked = hideOnScroll && !mobileOpen;
   const { summary, descriptions } = useSiteContent();
   /** 진료과목 메뉴 설명은 원장님이 고친 문구로 */
   const describe = (href: string, fallback?: string) => {
@@ -65,7 +69,9 @@ export default function Header() {
   return (
     <header
       data-scrolled={scrolled}
-      className="glass-bar sticky top-0 z-40 border-b border-line/70 transition-shadow duration-200 data-[scrolled=true]:shadow-[0_6px_24px_rgba(20,24,28,0.06)]"
+      className={`glass-bar sticky top-0 z-40 border-b border-line/70 transition-[box-shadow,translate] duration-300 focus-within:translate-y-0 motion-reduce:transition-none data-[scrolled=true]:shadow-[0_6px_24px_rgba(20,24,28,0.06)] ${
+        tucked ? 'max-lg:-translate-y-full' : ''
+      }`}
     >
       <Container
         className={`flex h-16 items-center justify-between gap-4 transition-[height] duration-200 ${scrolled ? 'lg:h-16' : 'lg:h-20'}`}

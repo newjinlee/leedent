@@ -16,6 +16,7 @@ import GridLines from '@/components/layout/GridLines';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import FloatingCTA from '@/components/layout/FloatingCTA';
+import BackToTop from '@/components/layout/BackToTop';
 import NoticePopup from '@/components/layout/NoticePopup';
 import HideOnAdmin from '@/components/layout/HideOnAdmin';
 import ThemePreview from '@/components/layout/ThemePreview';
@@ -97,6 +98,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Footer />
         <HideOnAdmin>
           <FloatingCTA />
+          <BackToTop />
           <NoticePopup />
         </HideOnAdmin>
         {/* ?preview=1 일 때만 보이는 테마 선택기. 원장님이 테마를 고르면 이 줄을 지워요. */}
