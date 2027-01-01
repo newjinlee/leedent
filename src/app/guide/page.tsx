@@ -61,12 +61,16 @@ export default async function GuidePage() {
               치료가 끝난 뒤에도 {clinic.doctor.name} 원장이 직접 점검합니다.
             </p>
             <dl className="mt-8 divide-y divide-line border-y border-line">
-              {site.aftercare.map((a) => (
-                <div key={a.title} className="grid gap-1 py-5 md:grid-cols-[11rem_1fr] md:gap-6">
-                  <dt className="text-h3">{a.title}</dt>
+              {site.aftercare.map((a) => {
+                // 수술 후 연락·응급 상황: 환자가 놓치면 안 되는 안내라 남색 선·글자로 강조 (배경은 채우지 않아요)
+                const urgent = /연락|응급/.test(a.title);
+                return (
+                <div key={a.title} className={`grid gap-1 py-5 md:grid-cols-[11rem_1fr] md:gap-6 ${urgent ? '-ml-[18px] border-l-2 border-l-brand pl-4' : ''}`}>
+                  <dt className={`text-h3 ${urgent ? 'text-brand' : ''}`}>{a.title}</dt>
                   <dd className="max-w-[40em] text-body text-ink-muted">{a.body}</dd>
                 </div>
-              ))}
+                );
+              })}
             </dl>
           </Container>
         </section>

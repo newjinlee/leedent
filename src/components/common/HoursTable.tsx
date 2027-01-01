@@ -44,17 +44,17 @@ export default function HoursTable({ compact = false }: { compact?: boolean }) {
           const holidayWeek = 'holidayWeek' in h && h.holidayWeek === true;
           const changed = 'override' in h ? h.override : undefined;
           return (
-            <tr key={h.day} className={`border-b border-line ${isToday ? 'bg-brand-soft' : ''}`} aria-current={isToday ? 'date' : undefined}>
+            <tr key={h.day} className={`border-b ${isToday ? 'border-brand text-brand' : 'border-line'}`} aria-current={isToday ? 'date' : undefined}>
               <th scope="row" className="py-3.5 pr-2 pl-2 font-semibold whitespace-nowrap">
                 {h.day}
                 {isToday && (
-                  <span className="ml-2 rounded-full bg-brand px-2 py-0.5 align-middle text-[0.75rem] font-semibold text-on-brand">
+                  <span className="ml-2 rounded-full border border-brand px-2 py-0.5 align-middle text-[0.75rem] font-semibold text-brand">
                     오늘
                   </span>
                 )}
               </th>
               {h.closed ? (
-                <td colSpan={compact ? 1 : 2} className="py-3.5 pr-2 font-semibold text-brand-deep">
+                <td colSpan={compact ? 1 : 2} className="py-3.5 pr-2 font-semibold text-brand">
                   {h.note ?? '휴진'}
                   {schedule.holidayWeekOpen && base.closed && !changed && offset >= 0 && offset <= 4 && !h.note?.startsWith('휴진 (') && (
                     <span className="block text-caption font-normal text-ink-muted">공휴일이 있는 주에는 진료</span>

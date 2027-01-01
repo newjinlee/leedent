@@ -25,7 +25,7 @@ export default async function TreatmentsPage() {
                 href={`/treatments/${t.slug}`}
                 className="group flex min-h-28 items-center gap-5 rounded-2xl border border-line bg-surface p-5 transition-colors duration-200 hover:border-ink md:p-6"
               >
-                <TreatmentIcon slug={t.slug} size={48} className="shrink-0 text-ink-muted group-hover:text-ink" />
+                <TreatmentIcon slug={t.slug} size={48} className="shrink-0 text-brand" />
                 <span className="flex-1">
                   <span className="block text-h3">{t.label}</span>
                   <span className="mt-1 block text-caption text-ink-muted">{content.treatments[t.slug].description}</span>

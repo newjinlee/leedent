@@ -16,7 +16,7 @@ export default function FactsBand({ facts }: { facts: Fact[] }) {
       {facts.map((f) => (
         <div key={f.value + f.label} className="flex flex-col-reverse justify-end gap-2 bg-paper p-5 md:p-7">
           <dt className="text-[0.9375rem] leading-snug text-ink-muted md:text-[1rem]">{f.label}</dt>
-          <dd className="tabular text-[1.5rem] leading-tight font-bold tracking-[-0.02em] md:text-[1.875rem]">{f.value}</dd>
+          <dd className="tabular text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-brand md:text-[1.875rem]">{f.value}</dd>
         </div>
       ))}
     </dl>

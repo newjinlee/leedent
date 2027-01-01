@@ -123,7 +123,7 @@ function Hero({ content }: { content: SiteContent }) {
                 {hours.weekday}
                 <span className="block">
                   {hours.saturdayShort && `${hours.saturdayShort} · `}
-                  <strong className="font-semibold">{hours.closedDaysShort}</strong>
+                  <strong className="font-semibold text-brand">{hours.closedDaysShort}</strong>
                 </span>
               </span>
             </li>
@@ -228,7 +228,7 @@ function Principles({ content }: { content: SiteContent }) {
     <section aria-labelledby="principles-title" className="section-y relative overflow-hidden border-y border-line bg-paper">
       {/* 큰 외곽선 글자 (장식, 60초에 한 바퀴, 움직임 줄이기 설정이면 멈춤) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[58%] -translate-y-1/2 overflow-hidden select-none">
-        <div className="animate-marquee flex w-max text-[5.5rem] leading-none font-extrabold tracking-[-0.02em] whitespace-nowrap text-outline opacity-60 md:text-[8rem] lg:text-[10.5rem]">
+        <div className="animate-marquee flex w-max text-[5.5rem] leading-none font-extrabold tracking-[-0.02em] whitespace-nowrap text-brand opacity-[0.07] md:text-[8rem] lg:text-[10.5rem]">
           <span className="pr-8">{band.repeat(2)}</span>
           <span className="pr-8">{band.repeat(2)}</span>
         </div>
@@ -291,7 +291,7 @@ function Treatments({ content }: { content: SiteContent }) {
                 href={`/treatments/${t.slug}`}
                 className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-5 transition-colors duration-200 hover:border-ink md:min-h-48 md:p-7"
               >
-                <TreatmentIcon slug={t.slug} size={44} className="text-ink-muted transition-colors group-hover:text-ink" />
+                <TreatmentIcon slug={t.slug} size={44} className="text-brand" />
                 <span className="mt-5 block">
                   <span className="flex items-center justify-between gap-2 text-h3 font-bold">
                     {t.label}

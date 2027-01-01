@@ -109,7 +109,7 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {content.kinds.map((k) => (
                 <li key={k.title} className="rounded-2xl border border-line bg-surface p-6">
-                  <KindIcon title={k.title} className="text-brand-deep" />
+                  <KindIcon title={k.title} className="text-brand" />
                   <h3 className="mt-4 text-h3">{k.title}</h3>
                   <p className="mt-2 text-[1.0625rem] leading-relaxed text-ink-muted">{k.body}</p>
                 </li>
@@ -138,7 +138,7 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
           <ol className="mt-8 grid gap-4 md:grid-cols-2">
             {content.steps.map((s, i) => (
               <li key={i} className="rounded-2xl border border-line bg-paper p-6 md:p-8">
-                <p className="tabular text-[2.75rem] leading-none font-light tracking-[-0.04em] text-metal-dark" aria-hidden="true">
+                <p className="tabular text-[2.75rem] leading-none font-light tracking-[-0.04em] text-brand" aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
                 </p>
                 <h3 className="mt-3 text-h3">

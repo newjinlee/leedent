@@ -30,9 +30,9 @@ export default function CheckupTimeline() {
             ))}
           </ol>
           {/* 보증 구간 */}
-          <div className="mt-6 rounded-xl bg-brand px-4 py-3 text-center text-on-brand">
+          <div className="mt-6 rounded-xl border-2 border-brand px-4 py-3 text-center text-brand">
             <p className="text-[1rem] font-bold">
-              {implantWarranty.years}년 보증 <span className="font-normal opacity-90">· {implantWarranty.condition}</span>
+              {implantWarranty.years}년 보증 <span className="font-normal">· {implantWarranty.condition}</span>
             </p>
           </div>
         </div>

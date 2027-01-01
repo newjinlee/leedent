@@ -136,7 +136,7 @@ function HomePage({ d, set }: Props) {
               maxItems={LIMITS.facts}
               render={(title, body, i, tools) => (
                 <div key={i} className="group rounded-2xl border border-line bg-paper p-5">
-                  <div className="tabular text-[1.5rem] leading-tight font-bold tracking-[-0.02em]">{title}</div>
+                  <div className="tabular text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-brand">{title}</div>
                   <div className="mt-2 text-[0.9375rem] leading-snug text-ink-muted">{body}</div>
                   <div className="mt-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</div>
                 </div>
@@ -278,7 +278,7 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
       <section className="border-b border-line bg-paper px-5 py-8 @3xl:px-10">
         <Tag>진료과목 목록 · 메뉴에 보이는 카드</Tag>
         <div className="max-w-[22rem] rounded-2xl border border-line bg-surface p-5">
-          <TreatmentIcon slug={slug} size={40} className="text-ink-muted" />
+          <TreatmentIcon slug={slug} size={40} className="text-brand" />
           <p className="mt-4 text-h3 font-bold">{meta.label}</p>
           <div className="mt-1 text-[0.9375rem] text-ink-muted">
             <Editable label="짧은 설명" max={LIMITS.description} value={t.description} onChange={(v) => up((x) => void (x.description = v))} />
@@ -359,7 +359,7 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
             maxItems={LIMITS.kinds}
             render={(title, body, i, tools) => (
               <div key={i} className="group rounded-2xl border border-line bg-surface p-6">
-                <KindIcon title={t.kinds[i]?.title ?? ''} className="text-brand-deep" />
+                <KindIcon title={t.kinds[i]?.title ?? ''} className="text-brand" />
                 <div className="mt-4 text-h3">{title}</div>
                 <div className="mt-2 text-[1.0625rem] leading-relaxed text-ink-muted">{body}</div>
                 <div className="mt-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</div>
@@ -383,7 +383,7 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
             render={(title, body, i, tools) => (
               <div key={i} className="group rounded-2xl border border-line bg-paper p-6">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="tabular text-[2.75rem] leading-none font-light tracking-[-0.04em] text-metal-dark" aria-hidden="true">
+                  <p className="tabular text-[2.75rem] leading-none font-light tracking-[-0.04em] text-brand" aria-hidden="true">
                     {String(i + 1).padStart(2, '0')}
                   </p>
                   <span className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</span>
