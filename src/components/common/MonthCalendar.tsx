@@ -66,7 +66,7 @@ export default function MonthCalendar({
                 key={w}
                 scope="col"
                 className={`pb-1 text-center font-semibold ${lg ? 'text-[0.9375rem]' : 'text-[0.75rem]'} ${
-                  i === 0 ? 'text-brand-deep' : 'text-ink-muted'
+                  i === 0 ? 'text-closed' : 'text-ink-muted'
                 }`}
               >
                 {w}
@@ -129,28 +129,24 @@ function DayCell({
   muted: boolean;
 }) {
   const n = Number(d.slice(8));
-  const ruleOff = info.kind === 'holiday' || info.kind === 'regular';
+  // 정기 휴진·공휴일·임시 휴진은 모두 '휴진' 한 가지로 (붉은 계열)
+  const off = info.kind === 'closure' || info.kind === 'holiday' || info.kind === 'regular';
   const tone = selected
     ? 'border-2 border-ink bg-brand-soft text-ink'
-    : info.kind === 'closure'
-      ? 'border border-transparent bg-brand text-on-brand'
-      : ruleOff
-        ? 'border border-transparent bg-paper text-ink-muted'
-        : 'border border-line bg-surface text-ink';
+    : off
+      ? 'border border-transparent bg-closed-soft text-closed'
+      : 'border border-line bg-surface text-ink';
   const ring = today ? 'outline-2 outline-offset-1 outline-ink' : '';
   const changed = 'override' in info && info.override && !selected ? 'border-dashed !border-ink' : '';
   const dim = muted && !selected && info.kind !== 'closure' ? 'opacity-45' : '';
-  const numColor = info.kind === 'holiday' && !selected ? 'text-brand-deep' : '';
 
   if (!lg) {
     return (
       <span
         aria-hidden="true"
-        className={`flex h-9 flex-col items-center justify-center rounded-md text-[0.875rem] leading-none tabular ${tone} ${ring} ${
-          info.kind === 'closure' ? 'font-bold' : ruleOff ? '' : 'font-semibold'
-        }`}
+        className={`flex h-9 flex-col items-center justify-center rounded-md text-[0.875rem] leading-none font-semibold tabular ${tone} ${ring}`}
       >
-        <span className={numColor}>{n}</span>
+        <span>{n}</span>
       </span>
     );
   }
@@ -173,7 +169,7 @@ function DayCell({
       aria-hidden="true"
       className={`flex min-h-16 flex-col justify-between rounded-lg px-1.5 py-1.5 sm:min-h-20 sm:px-2 lg:min-h-24 lg:px-2.5 lg:py-2 ${tone} ${ring} ${dim} ${changed}`}
     >
-      <span className={`text-[1rem] font-bold tabular sm:text-[1.0625rem] ${numColor}`}>{n}</span>
+      <span className="text-[1rem] font-bold tabular sm:text-[1.0625rem]">{n}</span>
       {small && (
         <span className="line-clamp-2 text-[0.6875rem] leading-tight font-semibold break-keep sm:text-[0.75rem]">{small}</span>
       )}
@@ -187,12 +183,8 @@ export function CalendarLegend({ size = 'sm', withSelected = false }: { size?: '
   return (
     <ul className={`flex flex-wrap gap-x-4 gap-y-1.5 text-ink-muted ${size === 'lg' ? 'text-[0.9375rem]' : 'text-[0.8125rem]'}`}>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className={`${dot} bg-brand`} />
-        휴진
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className={`${dot} border border-line bg-paper`} />
-        정기 휴진 · 공휴일
+        <span aria-hidden="true" className={`${dot} bg-closed-soft ring-1 ring-closed/30`} />
+        휴진 (정기 휴진 · 공휴일 포함)
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={`${dot} border border-line bg-surface`} />

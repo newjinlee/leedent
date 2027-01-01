@@ -17,8 +17,8 @@ export default function UpcomingClosures({ className = '' }: { className?: strin
   const list = upcomingClosures(today, closures).slice(0, 4);
   if (!list.length) return null;
   return (
-    <section aria-labelledby="upcoming-closures" className={`rounded-xl border-2 border-brand p-4 ${className}`}>
-      <h4 id="upcoming-closures" className="text-[0.9375rem] font-bold text-brand">
+    <section aria-labelledby="upcoming-closures" className={`rounded-xl border-2 border-closed p-4 ${className}`}>
+      <h4 id="upcoming-closures" className="text-[0.9375rem] font-bold text-closed">
         임시 휴진 안내
       </h4>
       <ul className="mt-2 space-y-1.5 text-[0.9375rem]">

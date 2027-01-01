@@ -54,7 +54,7 @@ export default function HoursTable({ compact = false }: { compact?: boolean }) {
                 )}
               </th>
               {h.closed ? (
-                <td colSpan={compact ? 1 : 2} className="py-3.5 pr-2 font-semibold text-brand">
+                <td colSpan={compact ? 1 : 2} className="py-3.5 pr-2 font-semibold text-closed">
                   {h.note ?? '휴진'}
                   {schedule.holidayWeekOpen && base.closed && !changed && offset >= 0 && offset <= 4 && !h.note?.startsWith('휴진 (') && (
                     <span className="block text-caption font-normal text-ink-muted">공휴일이 있는 주에는 진료</span>

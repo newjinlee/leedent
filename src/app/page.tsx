@@ -123,7 +123,7 @@ function Hero({ content }: { content: SiteContent }) {
                 {hours.weekday}
                 <span className="block">
                   {hours.saturdayShort && `${hours.saturdayShort} · `}
-                  <strong className="font-semibold text-brand">{hours.closedDaysShort}</strong>
+                  <strong className="font-semibold text-closed">{hours.closedDaysShort}</strong>
                 </span>
               </span>
             </li>

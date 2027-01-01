@@ -134,8 +134,8 @@ export function NoticeDialog({
         {notice.sections && (
           <dl className="mt-5 space-y-4">
             {notice.sections.map((s) => (
-              <div key={s.heading} className={s.strong ? 'border-l-2 border-l-brand pl-3' : 'pl-3.5'}>
-                <dt className={`text-[0.9375rem] font-bold ${s.strong ? 'text-brand' : 'text-ink-muted'}`}>{s.heading}</dt>
+              <div key={s.heading} className={s.strong ? 'border-l-2 border-l-closed pl-3' : 'pl-3.5'}>
+                <dt className={`text-[0.9375rem] font-bold ${s.strong ? 'text-closed' : 'text-ink-muted'}`}>{s.heading}</dt>
                 {s.lines.map((l) => (
                   <dd key={l} className="tabular mt-0.5 text-[1rem] leading-relaxed">
                     {l}

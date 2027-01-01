@@ -6,7 +6,7 @@ import { useClinicStatus } from '@/lib/use-clinic-status';
 const dot = {
   open: 'bg-[#2f8f5b]',
   pause: 'bg-[#c08a1e]',
-  closed: 'bg-[#9aa1a9]',
+  closed: 'bg-closed',
 } as const;
 
 /**
@@ -25,7 +25,7 @@ export default function TodayStatus({ className = '', tone = 'light' }: { classN
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${text ? dot[text.tone] : 'bg-line'}`} />
       {text ? (
         <span>
-          <strong className={`font-semibold ${text.tone === 'closed' ? (tone === 'dark' ? '' : 'text-brand') : ''}`}>{text.label}</strong>
+          <strong className={`font-semibold ${text.tone === 'closed' ? (tone === 'dark' ? '' : 'text-closed') : ''}`}>{text.label}</strong>
           <span className={tone === 'dark' ? 'text-paper/75' : 'text-ink-muted'}> · {text.detail}</span>
         </span>
       ) : (

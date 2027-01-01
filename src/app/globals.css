@@ -280,6 +280,9 @@
 
 /* 주요 버튼 색 (테마가 따로 정하지 않으면 강조색 채움). :where 로 우선순위를 0 으로 둬서 테마 값이 늘 이겨요 */
 :where(:root) {
+  /* 휴진(정기 휴진·공휴일·임시 휴진) 표시: 붉은 계열. 글자 #c8362f 는 흰 바탕 5.2:1, 옅은 바탕 4.7:1 */
+  --c-closed: #c8362f;
+  --c-closed-soft: #fff0ef;
   --c-btn-bg: var(--c-brand);
   --c-btn-bg-hover: var(--c-brand-hover);
   --c-btn-fg: var(--c-on-brand);
@@ -297,6 +300,8 @@
   --color-ink: var(--c-ink);
   --color-ink-muted: var(--c-ink-muted);
   --color-paper: var(--c-paper);
+  --color-closed: var(--c-closed);
+  --color-closed-soft: var(--c-closed-soft);
   --color-surface: var(--c-surface);
   --color-line: var(--c-line);
   --color-metal-1: var(--c-metal-1);
