@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { clinic } from '@/data/clinic';
 
 /**
@@ -5,14 +6,14 @@ import { clinic } from '@/data/clinic';
  * 수련 과정: 치과의사전문의의 수련 및 자격 인정 등에 관한 규정 제5조 (인턴 1년, 레지던트 3년).
  * 다른 치과의사와 비교하는 표현은 쓰지 않아요 (의료법 제56조 제2항 제4호).
  */
-const PATH = [
+export const PATH = [
   { title: '치과대학 졸업', body: '치과의사 국가시험 합격, 면허 취득' },
   { title: '인턴 1년', body: '수련치과병원에서 치과 진료 전반 수련' },
   { title: '레지던트 3년', body: '치과보철과에서 보철 진료 전문 수련' },
   { title: '전문의 시험', body: '합격하면 보건복지부 인정 치과보철과 전문의' },
 ];
 
-const FOCUS = ['씹는 힘의 배분', '위아래 맞물림(교합)', '턱관절 움직임', '발음', '치아 모양과 색'];
+export const FOCUS = ['씹는 힘의 배분', '위아래 맞물림(교합)', '턱관절 움직임', '발음', '치아 모양과 색'];
 
 export default function ProsthodontistNote({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
   const H = `h${headingLevel}` as 'h2' | 'h3';
@@ -58,6 +59,47 @@ export default function ProsthodontistNote({ headingLevel = 2 }: { headingLevel?
           </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * 첫 화면 '01 원장 소개'용 짧은 설명: 보철과 전문의가 무엇이고, 보철 진료에서 무엇을 함께 보는지.
+ * 자세한 수련 과정은 보철 페이지의 ProsthodontistNote 로 이어져요.
+ */
+export function ProsthodontistSummary() {
+  return (
+    <div className="rounded-2xl border border-line p-5 md:p-6">
+      <p className="text-[1.0625rem] font-bold">치과보철과 전문의란?</p>
+      <p className="mt-2 text-[1rem] leading-relaxed text-ink-muted">
+        치아를 잃었거나 크게 상했을 때 씹는 기능과 모양을 되살리는 치료, 보철을 전문으로 수련한 치과의사입니다.
+      </p>
+      <ol aria-label="전문의 수련 과정" className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.9375rem] font-semibold">
+        {PATH.map((p, i) => (
+          <li key={p.title} className="flex items-center gap-2">
+            <span className={i === 2 ? 'text-brand' : ''}>{i === 2 ? '레지던트 3년 (치과보철과)' : p.title}</span>
+            {i < PATH.length - 1 && (
+              <span aria-hidden="true" className="text-ink-muted">
+                →
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-5 text-[0.9375rem] font-bold">보철 진료에서 함께 살피는 것</p>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {FOCUS.map((f) => (
+          <li key={f} className="rounded-full border border-line px-3 py-1 text-[0.875rem]">
+            {f}
+          </li>
+        ))}
+      </ul>
+      <Link
+        href="/treatments/prosthodontics#prosthodontist"
+        className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
+      >
+        보철 진료 자세히 보기 <span aria-hidden="true">→</span>
+      </Link>
     </div>
   );
 }
