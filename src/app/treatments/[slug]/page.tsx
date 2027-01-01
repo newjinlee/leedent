@@ -11,6 +11,8 @@ import ImplantVisits from '@/components/treatments/ImplantVisits';
 import CheckupTimeline from '@/components/treatments/CheckupTimeline';
 import KindIcon from '@/components/treatments/KindIcon';
 import ProsthodontistNote from '@/components/treatments/ProsthodontistNote';
+import TreatmentFigure from '@/components/treatments/TreatmentFigure';
+import { treatmentPhotos } from '@/data/treatment-photos';
 import { getSiteContent } from '@/lib/site-content-server';
 
 type Params = { slug: string };
@@ -63,12 +65,17 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
       {/* 소개 + 이런 분께 */}
       <section aria-labelledby="for-who">
         <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-          <div className="max-w-[34em] space-y-4 text-body">
-            {content.intro.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
+          <div className="max-w-[34em]">
+            <div className="space-y-4 text-body">
+              {content.intro.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+            <div className="mt-8">
+              <TreatmentFigure photo={treatmentPhotos[meta.slug]} />
+            </div>
           </div>
-          <div className="rounded-2xl border border-line bg-surface p-6 md:p-7">
+          <div className="self-start rounded-2xl border border-line bg-surface p-6 md:p-7">
             <h2 id="for-who" className="text-h3">
               이런 분께 필요합니다
             </h2>
