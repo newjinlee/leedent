@@ -97,13 +97,6 @@ function HomePage({ d, set }: Props) {
           <div className="@3xl:col-span-7 @3xl:self-center">
             <p className="text-eyebrow text-brand-deep">01 · 원장 소개</p>
             <p className="mt-3 text-h2 whitespace-pre-line">{'치과보철과 전문의가\n처음부터 끝까지 진료합니다'}</p>
-            <blockquote className="mt-8 border-l-2 border-ink pl-5 text-[1.1875rem] leading-relaxed font-medium @3xl:text-[1.3125rem]">
-              <Editable label="슬로건" multiline max={LIMITS.slogan} value={d.slogan} onChange={(v) => set((x) => void (x.slogan = v))} />
-              <footer className="mt-3 text-[1rem] font-normal text-ink-muted">
-                {clinic.doctor.title} {clinic.doctor.name}
-              </footer>
-            </blockquote>
-            <p className="mt-2 text-[0.8125rem] text-ink-muted">슬로건은 원장 소개 페이지에도 같이 바뀌어요.</p>
             <div className="mt-8 grid gap-x-6 gap-y-3 @xl:grid-cols-2">
               <EditableList
                 label="주요 이력"
@@ -174,7 +167,7 @@ function DoctorPage({ d, set }: Props) {
             </p>
             <p className="mt-3 text-h2">{doctor.name} 원장</p>
             <blockquote className="mt-8 border-l-2 border-ink pl-5 text-[1.1875rem] leading-relaxed font-medium @3xl:text-[1.3125rem]">
-              <Editable label="슬로건" multiline max={LIMITS.slogan} value={d.slogan} onChange={(v) => set((x) => void (x.slogan = v))} />
+              <Editable label="슬로건 (원장 소개 · 푸터에 보여요)" multiline max={LIMITS.slogan} value={d.slogan} onChange={(v) => set((x) => void (x.slogan = v))} />
             </blockquote>
             <div className="mt-6 max-w-[34em] text-body text-ink-muted">
               <Editable

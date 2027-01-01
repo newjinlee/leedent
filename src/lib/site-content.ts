@@ -1,6 +1,6 @@
 import { clinic, treatments, type DayHours, type TreatmentSlug } from '@/data/clinic';
 import { treatmentContents } from '@/data/treatments-content';
-import { BANNED_CREDENTIAL, LEGACY, V1, upgrade } from './content-upgrades';
+import { BANNED_CREDENTIAL, LEGACY, OLD_PRINCIPLE_1, V1, upgrade } from './content-upgrades';
 
 /**
  * 원장님이 /admin '문구 수정'에서 고칠 수 있는 내용.
@@ -385,7 +385,9 @@ export function sanitizeContent(raw: unknown): SiteContent {
       career: career && career.length ? career : d.doctor.career,
     },
     // 진료 원칙은 화면 배치(지그재그 3칸) 때문에 꼭 3개
-    principles: upgrade(principles && principles.length === 3 ? principles : d.principles, [LEGACY.principles, V1.principles], d.principles, { many: true }),
+    principles: upgrade(principles && principles.length === 3 ? principles : d.principles, [LEGACY.principles, V1.principles], d.principles, { many: true }).map(
+      (p, i) => (i === 0 && p.title === OLD_PRINCIPLE_1.title && p.body === OLD_PRINCIPLE_1.body ? d.principles[0] : p),
+    ),
     facts: upgrade(factsOf(o.facts) ?? d.facts, V1.facts, d.facts),
     aftercare: upgrade(
       pairList(o.aftercare, LIMITS.aftercareTitle, LIMITS.aftercareBody, LIMITS.aftercares, { allowEmpty: true }) ?? d.aftercare,

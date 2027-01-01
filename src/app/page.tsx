@@ -176,12 +176,6 @@ function Doctor({ content }: { content: SiteContent }) {
             id="doctor-title"
             title={'치과보철과 전문의가\n처음부터 끝까지 진료합니다'}
           />
-          <blockquote className="mt-8 border-l-2 border-ink pl-5 text-[1.1875rem] leading-relaxed font-medium md:text-[1.3125rem]">
-            “{content.slogan}”
-            <footer className="mt-3 text-[1rem] font-normal text-ink-muted">
-              {doctor.title} {doctor.name}
-            </footer>
-          </blockquote>
           <ul className="mt-8 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {content.doctor.highlights.map((h) => (
               <li key={h} className="flex items-start gap-3 text-[1.0625rem]">
