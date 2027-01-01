@@ -5,15 +5,13 @@ type Props = {
   index?: string;
   label: string;
   title: ReactNode;
-  description?: ReactNode;
   id: string;
   tone?: 'light' | 'dark';
   className?: string;
 };
 
-/** 메인 섹션 머리: 은빛 번호 + 작은 이름 + 제목 + 설명 */
-export default function SectionHeader({ index, label, title, description, id, tone = 'light', className = '' }: Props) {
-  const muted = tone === 'light' ? 'text-ink-muted' : 'text-paper/80';
+/** 메인 섹션 머리: 은빛 번호 + 작은 이름 + 제목 */
+export default function SectionHeader({ index, label, title, id, tone = 'light', className = '' }: Props) {
   const labelColor = tone === 'light' ? 'text-brand-deep' : 'text-paper/80';
   return (
     <div className={className}>
@@ -29,7 +27,6 @@ export default function SectionHeader({ index, label, title, description, id, to
       <h2 id={id} className="mt-5 text-h2 whitespace-pre-line">
         {title}
       </h2>
-      {description && <p className={`mt-4 max-w-[36rem] text-body lg:max-w-none ${muted}`}>{description}</p>}
     </div>
   );
 }

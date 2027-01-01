@@ -213,7 +213,6 @@ function Concerns() {
           label="고민별로 찾기"
           id="concern-title"
           title="어떤 점이 불편하세요?"
-          description="진료실에서 가장 많이 듣는 고민 네 가지입니다. 진료 시 먼저 무엇을 확인하는지 보여 드립니다."
         />
         <div className="mt-12">
           <ConcernTabs />
@@ -242,7 +241,6 @@ function Principles({ content }: { content: SiteContent }) {
           label="진료 원칙"
           id="principles-title"
           title="이렇게 진료합니다"
-          description="화려한 약속 대신, 2002년 개원 때부터 지켜 온 방식을 그대로 적었습니다."
         />
         <ol className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5 lg:mt-16">
           {content.principles.map((p, i) => {
@@ -300,7 +298,6 @@ function Treatments({ content }: { content: SiteContent }) {
             label="진료과목"
             id="treatments-title"
             title="보철을 중심으로, 필요한 진료를 한곳에서"
-            description="빠진 치아를 되살리는 보철·임플란트·틀니부터 충치와 잇몸 관리까지 진료합니다."
           />
           <Button href="/treatments" variant="ghost" className="shrink-0 self-start md:self-auto">
             진료과목 전체
@@ -365,7 +362,6 @@ function Spaces({ photos }: { photos: ShowPhoto[] }) {
             label="둘러보기"
             id="spaces-title"
             title="시설 · 장비"
-            description="꼼꼼한 검사와 세심한 치료, 보이지 않는 위생 관리까지. 진료실과 장비를 직접 확인해 보세요."
           />
           <Button href="/about/gallery" variant="ghost" className="shrink-0 self-start md:self-auto">
             사진 더 보기
@@ -423,7 +419,6 @@ function Visit({ content }: { content: SiteContent }) {
           label="진료시간 · 오시는 길"
           id="visit-title"
           title={visitTitle}
-          description={clinic.reservationNote}
         />
         <div className="mt-12 grid gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="rounded-2xl border border-line bg-surface p-5 md:p-8 lg:col-span-7">
