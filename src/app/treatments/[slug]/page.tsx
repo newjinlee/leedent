@@ -60,20 +60,20 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
 
   return (
     <>
-      <PageHeader eyebrow="진료과목" title={meta.label} description={content.headline} />
+      <PageHeader
+        eyebrow="진료과목"
+        title={meta.label}
+        description={content.headline}
+        aside={<TreatmentFigure photo={treatmentPhotos[meta.slug]} />}
+      />
 
       {/* 소개 + 이런 분께 */}
       <section aria-labelledby="for-who">
         <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-          <div className="max-w-[34em]">
-            <div className="space-y-4 text-body">
-              {content.intro.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-            <div className="mt-8">
-              <TreatmentFigure photo={treatmentPhotos[meta.slug]} />
-            </div>
+          <div className="max-w-[34em] space-y-4 text-body">
+            {content.intro.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
           </div>
           <div className="self-start rounded-2xl border border-line bg-surface p-6 md:p-7">
             <h2 id="for-who" className="text-h3">

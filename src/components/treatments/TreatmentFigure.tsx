@@ -11,7 +11,7 @@ export default function TreatmentFigure({ photo }: { photo: TreatmentPhoto }) {
           alt={photo.alt}
           width={photo.width}
           height={photo.height}
-          sizes="(min-width: 1024px) 34rem, 100vw"
+          sizes="(min-width: 1024px) 30rem, 100vw"
           className="h-auto w-full"
         />
       </div>
