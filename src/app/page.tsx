@@ -39,10 +39,11 @@ export default async function HomePage() {
       <ClinicJsonLd content={content} closures={closures} />
       <Hero content={content} />
       <Doctor content={content} />
+      {/* 순서: 누가(원장) → 내 문제(고민) → 해결 방법(진료과목) → 근거(시설·장비) → 약속(진료 원칙) → 방문 */}
       <Concerns />
-      <Principles content={content} />
       <Treatments content={content} />
       <Spaces photos={photos} />
+      <Principles content={content} />
       <Visit content={content} />
       <ClosingCta />
     </>
@@ -221,11 +222,11 @@ function Concerns() {
   );
 }
 
-/* ───────── 03 진료 원칙: 흰 바탕 위 카드 + 흐르는 외곽선 글자 ───────── */
+/* ───────── 05 진료 원칙: 흰 바탕 위 카드 + 흐르는 외곽선 글자 ───────── */
 function Principles({ content }: { content: SiteContent }) {
   const band = 'PROSTHODONTICS · SINCE 2002 · 보철과 전문의 · ';
   return (
-    <section aria-labelledby="principles-title" className="section-y relative overflow-hidden border-y border-line bg-paper">
+    <section aria-labelledby="principles-title" className="section-y relative overflow-hidden border-b border-line bg-paper">
       {/* 큰 외곽선 글자 (장식, 60초에 한 바퀴, 움직임 줄이기 설정이면 멈춤) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[58%] -translate-y-1/2 overflow-hidden select-none">
         <div className="animate-marquee flex w-max text-[5.5rem] leading-none font-extrabold tracking-[-0.02em] whitespace-nowrap text-brand opacity-[0.07] md:text-[8rem] lg:text-[10.5rem]">
@@ -236,7 +237,7 @@ function Principles({ content }: { content: SiteContent }) {
 
       <Container className="relative">
         <SectionHeader
-          index="03"
+          index="05"
           label="진료 원칙"
           id="principles-title"
           title="이렇게 진료합니다"
@@ -287,14 +288,14 @@ function Principles({ content }: { content: SiteContent }) {
   );
 }
 
-/* ───────── 04 진료과목 ───────── */
+/* ───────── 03 진료과목 ───────── */
 function Treatments({ content }: { content: SiteContent }) {
   return (
     <section aria-labelledby="treatments-title" className="section-y">
       <Container>
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeader
-            index="04"
+            index="03"
             label="진료과목"
             id="treatments-title"
             title="보철을 중심으로, 필요한 진료를 한곳에서"
@@ -329,7 +330,7 @@ function Treatments({ content }: { content: SiteContent }) {
   );
 }
 
-/* ───────── 05 둘러보기: 크기가 다른 사진 콜라주 ───────── */
+/* ───────── 04 둘러보기: 크기가 다른 사진 콜라주 ───────── */
 const COLLAGE = [
   'col-span-2 aspect-[16/10] md:aspect-auto md:col-span-7 md:col-start-1 md:row-span-4 md:row-start-1',
   'aspect-square md:aspect-auto md:col-span-5 md:col-start-8 md:row-span-3 md:row-start-1',
@@ -347,7 +348,7 @@ function Spaces({ photos }: { photos: ShowPhoto[] }) {
       <Container>
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeader
-            index="05"
+            index="04"
             label="둘러보기"
             id="spaces-title"
             title="시설 · 장비"

@@ -226,12 +226,12 @@ function DoctorPage({ d, set }: Props) {
   );
 }
 
-/* ───────── 진료 원칙 (첫 화면 03) ───────── */
+/* ───────── 진료 원칙 (첫 화면 05) ───────── */
 function PrinciplesPage({ d, set }: Props) {
   return (
     <section className={`relative overflow-hidden border-y border-line bg-paper ${pad}`}>
       <div className="relative">
-        <p className="text-eyebrow text-brand-deep">03 · 진료 원칙</p>
+        <p className="text-eyebrow text-brand-deep">05 · 진료 원칙</p>
         <p className="mt-3 text-h2">이렇게 진료합니다</p>
         <p className="mt-3 text-body text-ink-muted">화려한 약속 대신, 2002년 개원 때부터 지켜 온 방식을 그대로 적었습니다.</p>
         <div className="mt-10 grid gap-4 @3xl:grid-cols-3">
