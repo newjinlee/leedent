@@ -42,18 +42,22 @@ export function buildMonthNotice({
   const last = monthEnd(ym);
   const month = Number(ym.slice(5));
 
-  // 이번 달 날짜를 하루씩 보며 '평소와 다른 날'을 모아요
+  // 이번 달 날짜를 하루씩 보며 '진료일 변경'(정기 일정과 다른 날)을 모아요
   const closureLines = closures
     .filter((c) => c.start <= last && c.end >= first)
     .sort((a, b) => a.start.localeCompare(b.start))
     .map((c) => `· ${formatRange(c.start, c.end)} ${c.reason}`);
   const holidayLines: string[] = [];
   const changedLines: string[] = [];
+  let changedClosed = false;
   for (let d = first; d <= last; d = addDays(d, 1)) {
     const info = dayInfo(d, closures, rows, schedule);
     if (info.kind === 'holiday') holidayLines.push(`· ${formatKoreanDate(d)} ${info.label}`);
-    else if (info.kind === 'regular' && info.override === 'closed') changedLines.push(`· ${formatKoreanDate(d)} 휴진`);
-    else if (info.kind === 'open' && (info.override === 'open' || info.holidayWeek)) changedLines.push(`· ${formatKoreanDate(d)} 진료`);
+    else if (info.kind === 'regular' && info.override === 'closed') {
+      changedLines.push(`· ${formatKoreanDate(d)} 휴진`);
+      changedClosed = true;
+    } else if (info.kind === 'open' && info.holidayWeek) changedLines.push(`· ${formatKoreanDate(d)} 공휴일 대체 진료`);
+    else if (info.kind === 'open' && info.override === 'open') changedLines.push(`· ${formatKoreanDate(d)} 추가 진료`);
   }
 
   // 다음 달 휴진인데 공지 기간이 이미 시작된 것
@@ -70,7 +74,7 @@ export function buildMonthNotice({
   const sections: NoticeSection[] = [
     { heading: '임시 휴진', lines: closureLines.length ? closureLines.map(strip) : ['이번 달은 임시 휴진 없이 진료합니다.'], strong: closureLines.length > 0 },
     ...(holidayLines.length ? [{ heading: '공휴일 휴진', lines: holidayLines.map(strip), strong: true }] : []),
-    ...(changedLines.length ? [{ heading: '평소와 다른 날', lines: changedLines.map(strip), strong: true }] : []),
+    ...(changedLines.length ? [{ heading: '진료일 변경', lines: changedLines.map(strip), strong: changedClosed }] : []),
     ...(nextLines.length ? [{ heading: '다음 달 휴진 미리 안내', lines: nextLines.map(strip), strong: true }] : []),
   ];
 
