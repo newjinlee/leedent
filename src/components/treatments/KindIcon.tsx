@@ -37,9 +37,16 @@ export default function KindIcon({ title, className }: { title: string; classNam
         </g>
       )}
       {k === 'inlay' && (
-        <g transform="translate(4 4)">
-          <Tooth />
-          <path d="M13 13h10l-2 6h-6z" fill="currentColor" opacity={0.85} />
+        <g transform="translate(2 0) scale(1.1)">
+          {/* 위에서 맞춰 들어가는 인레이 조각 */}
+          <path d="M14 1.5h12l-1.6 6.5h-8.8z" fill="currentColor" />
+          <path {...common} d="M20 10.5v2.5M17.8 11.8 20 14l2.2-2.2" />
+          {/* 윗면이 사다리꼴로 파인 어금니 */}
+          <path d="M15.2 16.5h9.6l-1.4 5h-6.8z" fill="currentColor" opacity={0.18} />
+          <path
+            {...common}
+            d="M6 23c-1-4.5 1-7 5-7h4.2l1.4 5h6.8l1.4-5H29c4 0 6 2.5 5 7-1 3-2 6-2 10 0 5-1 9-3 9s-3-4-3-8c0-2-1-3-4-3s-4 1-4 3c0 4-1 8-3 8s-3-4-3-9c0-4-1-7-2-10z"
+          />
         </g>
       )}
       {k === 'bridge' && (
@@ -51,12 +58,19 @@ export default function KindIcon({ title, className }: { title: string; classNam
         </g>
       )}
       {k === 'denture' && (
-        <g transform="translate(8 6)">
-          <path {...common} d="M4 30c0-14 16-24 36-24s36 10 36 24" />
-          <path {...common} strokeWidth={2.4} d="M2 34c0-18 18-30 38-30s38 12 38 30" opacity={0.5} />
-          {[12, 22, 32, 44, 54, 64].map((x) => (
-            <rect key={x} x={x} y={14 - Math.abs(x - 38) * 0.15} width="8" height="9" rx="3" {...common} />
-          ))}
+        <g transform="translate(2 4)">
+          {/* 앞에서 본 윗니 틀니: 잇몸 모양 바탕(분홍 레진 부분) + 가운데가 긴 치아 열 */}
+          <path d="M6.0 14.1 C6.0 2.0999999999999996 30 1 46 1 S86.0 2.0999999999999996 86.0 14.1 L84.0 14.1 Q80.5 7.6 77.0 14.1 L77.0 15.4 Q73.5 8.9 70.0 15.4 L70.0 16.8 Q66.25 10.3 62.5 16.8 L62.5 18.1 Q58.75 11.6 55.0 18.1 L55.0 19.4 Q50.5 12.899999999999999 46.0 19.4 L46.0 19.4 Q41.5 12.899999999999999 37.0 19.4 L37.0 18.1 Q33.25 11.6 29.5 18.1 L29.5 16.8 Q25.75 10.3 22.0 16.8 L22.0 15.4 Q18.5 8.9 15.0 15.4 L15.0 14.1 Q11.5 7.6 8.0 14.1 Z" {...common} fill="currentColor" fillOpacity={0.2} />
+          <rect x={8.5} y={11.1} width={6} height={10} rx={2.6} {...common} fill="#fff" />
+          <rect x={15.5} y={12.4} width={6} height={11} rx={2.6} {...common} fill="#fff" />
+          <rect x={22.5} y={13.8} width={6.5} height={13.5} rx={2.6} {...common} fill="#fff" />
+          <rect x={30.0} y={15.1} width={6.5} height={12.5} rx={2.6} {...common} fill="#fff" />
+          <rect x={37.5} y={16.4} width={8} height={15} rx={2.6} {...common} fill="#fff" />
+          <rect x={46.5} y={16.4} width={8} height={15} rx={2.6} {...common} fill="#fff" />
+          <rect x={55.5} y={15.1} width={6.5} height={12.5} rx={2.6} {...common} fill="#fff" />
+          <rect x={63.0} y={13.8} width={6.5} height={13.5} rx={2.6} {...common} fill="#fff" />
+          <rect x={70.5} y={12.4} width={6} height={11} rx={2.6} {...common} fill="#fff" />
+          <rect x={77.5} y={11.1} width={6} height={10} rx={2.6} {...common} fill="#fff" />
         </g>
       )}
       {k === 'implant' && (
