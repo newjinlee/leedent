@@ -52,7 +52,6 @@ export default function MonthNoticeSettings({
     today,
     notice: next,
     closures,
-    hours: site.hours,
     rows: toDayHours(site.hours),
     schedule: site.schedule,
   });

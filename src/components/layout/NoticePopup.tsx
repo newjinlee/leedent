@@ -47,7 +47,7 @@ export default function NoticePopup() {
   useEffect(() => {
     const today = kstDate();
     const month = monthNoticeActive(site.monthNotice, today)
-      ? buildMonthNotice({ today, notice: site.monthNotice, closures, hours: site.hours, rows: site.rows, schedule: site.schedule })
+      ? buildMonthNotice({ today, notice: site.monthNotice, closures, rows: site.rows, schedule: site.schedule })
       : null;
     if (!month && !notices.length && !closures.length) return;
     const t = window.setTimeout(() => setNotice(findActiveNotice(closures, month)), 400);

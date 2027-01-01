@@ -2,7 +2,7 @@ import type { DayHours } from '@/data/clinic';
 import { dayInfo } from './closure-calendar';
 import { popupRange, type Closure } from './closures';
 import { addDays, formatKoreanDate, formatRange } from './dates';
-import { summarizeHours, type HoursDay, type MonthNotice, type ScheduleRules } from './site-content';
+import type { MonthNotice, ScheduleRules } from './site-content';
 
 /** 팝업 안의 소제목 + 줄들. strong 이면 휴진 정보라 남색 글자로 보여요 */
 export type NoticeSection = { heading: string; lines: string[]; strong?: boolean };
@@ -21,21 +21,19 @@ export function monthNoticeActive(n: MonthNotice, today: string) {
 
 /**
  * 이번 달 진료 안내 팝업 내용.
- * 원장님 한마디 + 이번 달 휴진(임시 휴진·공휴일·날짜별로 바꾼 날) + 기본 진료시간 + 이번 달 달력.
+ * 이번 달 달력 + 원장님 한마디 + 이번 달 휴진(임시 휴진·공휴일·날짜별로 바꾼 날).
  * 다음 달 휴진 공지가 이미 떠 있을 기간이면 그것도 한 줄 덧붙여요 (팝업은 한 번에 하나라서).
  */
 export function buildMonthNotice({
   today,
   notice,
   closures,
-  hours,
   rows,
   schedule,
 }: {
   today: string;
   notice: MonthNotice;
   closures: readonly Closure[];
-  hours: HoursDay[];
   rows: readonly DayHours[];
   schedule: ScheduleRules;
 }) {
@@ -68,14 +66,12 @@ export function buildMonthNotice({
     .sort((a, b) => a.start.localeCompare(b.start))
     .map((c) => `· ${formatRange(c.start, c.end)} ${c.reason}`);
 
-  const s = summarizeHours(hours, schedule);
   const strip = (l: string) => l.replace(/^· /, '');
   const sections: NoticeSection[] = [
     { heading: '임시 휴진', lines: closureLines.length ? closureLines.map(strip) : ['이번 달은 임시 휴진 없이 진료합니다.'], strong: closureLines.length > 0 },
     ...(holidayLines.length ? [{ heading: '공휴일 휴진', lines: holidayLines.map(strip), strong: true }] : []),
     ...(changedLines.length ? [{ heading: '평소와 다른 날', lines: changedLines.map(strip), strong: true }] : []),
     ...(nextLines.length ? [{ heading: '다음 달 휴진 미리 안내', lines: nextLines.map(strip), strong: true }] : []),
-    { heading: '기본 진료시간', lines: [[s.weekday, s.saturday].filter(Boolean).join(' · '), s.closed].filter(Boolean) },
   ];
 
   return {
