@@ -243,31 +243,9 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
         </section>
       )}
 
-      {/* 전화 예약 */}
-      <section aria-labelledby="cta" className="bg-brand text-paper">
-        <Container className="flex flex-col items-start gap-6 py-14 md:py-16">
-          <div>
-            <h2 id="cta" className="text-h2">
-              상담은 원장이 직접 합니다
-            </h2>
-            <p className="mt-2 text-body text-paper/80">검사 후 꼭 필요한 치료만 설명드립니다.</p>
-            <p className="mt-2 text-body text-paper/80">
-              {[hours.weekday, hours.saturday, hours.closed].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-          <a
-            href={clinic.phoneHref}
-            className="tabular inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-surface px-7 text-button text-ink transition-colors hover:bg-brand-soft"
-          >
-            <Icon name="phone" size={20} />
-            {clinic.phone} 전화 예약
-          </a>
-        </Container>
-      </section>
-
       {/* 다른 진료과목 */}
       <nav aria-labelledby="others">
-        <Container className="py-12 md:py-14">
+        <Container className="pt-12 md:pt-14">
           <h2 id="others" className="text-eyebrow text-brand-deep">
             다른 진료과목
           </h2>
@@ -285,6 +263,30 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
           </ul>
         </Container>
       </nav>
+
+      {/* 전화 예약 — 본문 안의 카드로 (꽉 찬 남색 띠는 바로 아래 푸터와 붙어 푸터가 두 개처럼 보여요) */}
+      <section aria-labelledby="cta">
+        <Container className="py-12 md:py-14">
+          <div className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6 md:flex-row md:items-center md:justify-between md:p-10">
+            <div>
+              <h2 id="cta" className="text-h2">
+                상담은 원장이 직접 합니다
+              </h2>
+              <p className="mt-2 text-body text-ink-muted">검사 후 꼭 필요한 치료만 설명드립니다.</p>
+              <p className="mt-1 text-[1rem] text-ink-muted">
+                {[hours.weekday, hours.saturday, hours.closed].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <a
+              href={clinic.phoneHref}
+              className="tabular inline-flex min-h-14 shrink-0 items-center justify-center gap-2 btn-fill rounded-xl px-7 text-button transition-colors"
+            >
+              <Icon name="phone" size={20} />
+              {clinic.phone} 전화 예약
+            </a>
+          </div>
+        </Container>
+      </section>
     </>
   );
 }
