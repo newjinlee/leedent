@@ -29,7 +29,7 @@ export default function SectionHeader({ index, label, title, description, id, to
       <h2 id={id} className="mt-5 text-h2 whitespace-pre-line">
         {title}
       </h2>
-      {description && <p className={`mt-4 max-w-[36rem] text-body ${muted}`}>{description}</p>}
+      {description && <p className={`mt-4 max-w-[36rem] text-body lg:max-w-none ${muted}`}>{description}</p>}
     </div>
   );
 }
