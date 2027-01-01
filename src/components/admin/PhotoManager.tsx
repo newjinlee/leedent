@@ -30,7 +30,7 @@ import { Editable } from './content/Editable';
 /**
  * 원장님 '사진' 탭: 사진을 올리고, 이름·순서를 바꾸고, 바꾸거나 지워요. 최대 10장.
  * - 사진마다 '첫 화면 슬라이드'(맨 위, 아트월 다음) 또는 '진료 장비'(첫 화면 04)를 골라요 → content/site 에 저장
- *   (고르기 전에는 자동: 장비 이름이 적힌 사진은 장비, 나머지 앞 4장은 슬라이드. src/lib/home-media.ts)
+ *   (고르기 전에는 자동: 장비 이름이 적힌 사진은 장비, 나머지 앞 5장은 슬라이드. src/lib/home-media.ts)
  * - 장비는 사진 이름표가 장비 이름, 아래 칸에 '환자에게 좋은 점 한 줄'
  * - 사진 위 이름표를 눌러 바로 고치면 자동 저장
  * - 사진을 끌어서 다른 사진 자리에 놓으면 두 사진 자리가 바뀌어요 (폰은 꾹 눌렀다가 끌기). 슬라이드·장비 순서도 이 순서
@@ -460,7 +460,7 @@ export default function PhotoManager({ user }: { user: User }) {
               사진마다 &lsquo;첫 화면 슬라이드&rsquo;(맨 위, 아트월 다음) 또는 &lsquo;진료 장비&rsquo;(04)를 골라요
             </p>
             {site && site.heroSlides === null && (
-              <p className="mt-1 text-[0.875rem] text-ink-muted">아직 고르지 않아서 자동으로 나뉘어 있어요: 장비 이름(CT·스캐너 등)이 적힌 사진은 장비, 나머지 앞 4장은 슬라이드.</p>
+              <p className="mt-1 text-[0.875rem] text-ink-muted">아직 고르지 않아서 자동으로 나뉘어 있어요: 장비 이름(CT·스캐너 등)이 적힌 사진은 장비, 나머지 앞 5장은 슬라이드.</p>
             )}
             <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 @3xl:grid-cols-3 @3xl:gap-x-4">
               {items.map((p, i) => tile(p, i, ''))}

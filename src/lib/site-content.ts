@@ -76,7 +76,7 @@ export type SiteContent = {
   monthNotice: MonthNotice;
   /**
    * 첫 화면 맨 위 슬라이드에 넣을 사진 (둘러보기 사진 id, 아트월 다음부터 순서대로).
-   * null 이면 자동: 장비가 아닌 사진 앞에서 4장
+   * null 이면 자동: 장비가 아닌 사진 앞에서 5장
    */
   heroSlides: string[] | null;
   /** 첫 화면 '진료 장비'. null 이면 자동: 이름표에 CT 가 들어간 사진 */
