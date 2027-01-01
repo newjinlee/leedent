@@ -260,7 +260,16 @@ function Principles({ content }: { content: SiteContent }) {
                     <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-white/55 via-55% to-white" />
                   </div>
                 )}
-                <div className={`px-7 pb-4 md:px-8 lg:px-10 ${photo ? 'pt-24 md:pt-24 lg:pt-28' : 'pt-7'}`}>
+                {/* 사진 출처: 카드 오른쪽 위 모서리에 흰 글씨로 작게 */}
+                {photo && (
+                  <p className="absolute top-1.5 right-3 z-10 text-[0.625rem] leading-none text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">
+                    사진: {photo.author} ·{' '}
+                    <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                      Unsplash
+                    </a>
+                  </p>
+                )}
+                <div className={`px-7 pb-7 md:px-8 md:pb-8 lg:px-10 ${photo ? 'pt-24 md:pt-24 lg:pt-28' : 'pt-7'}`}>
                   <span aria-hidden="true" className="tabular block text-[2.75rem] leading-none font-light tracking-[-0.04em] text-metal-3">
                     {String(i + 1).padStart(2, '0')}
                   </span>
@@ -270,14 +279,6 @@ function Principles({ content }: { content: SiteContent }) {
                   </h3>
                   <p className="mt-3 text-body text-ink-muted">{p.body}</p>
                 </div>
-                {photo && (
-                  <p className="mt-auto px-7 pb-3 text-right text-[0.6875rem] text-ink-muted md:px-8 lg:px-10">
-                    사진: {photo.author} ·{' '}
-                    <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                      Unsplash
-                    </a>
-                  </p>
-                )}
               </li>
             );
           })}
@@ -411,6 +412,9 @@ function Visit({ content }: { content: SiteContent }) {
             <div className="mt-4">
               <HoursTable />
             </div>
+            <p className="mt-4 text-caption text-ink-muted">
+              공휴일은 휴진합니다.{hours.holidayWeek && ` ${hours.holidayWeek}.`} 명절·임시 휴진은 아래와 공지로 알려 드립니다.
+            </p>
             <UpcomingClosures className="mt-4" />
           </div>
 
