@@ -15,6 +15,7 @@ type IconName =
   | 'bus'
   | 'car'
   | 'parking'
+  | 'accessible'
   | 'external';
 
 const paths: Record<IconName, ReactNode> = {
@@ -72,6 +73,14 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="4" y="4" width="16" height="16" rx="3" />
       <path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3" />
+    </>
+  ),
+  accessible: (
+    <>
+      <circle cx="11" cy="4.5" r="1.5" />
+      <path d="M11 7.5v5.5h5l2 5" />
+      <path d="M11 10h4" />
+      <path d="M8 11.2a5 5 0 1 0 7.2 6.3" />
     </>
   ),
   external: <path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4" />,

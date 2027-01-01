@@ -67,7 +67,18 @@ export default function LocationPage() {
                   ))}
                 </ul>
               </section>
-              <section aria-labelledby="car" className="md:col-span-2">
+              <section aria-labelledby="access">
+                <h2 id="access" className="flex items-center gap-2 border-b border-ink pb-2 text-[1.0625rem] font-bold">
+                  <Icon name="accessible" size={20} />
+                  편의 · 접근
+                </h2>
+                <ul className="mt-3 space-y-2 text-[1.0625rem]">
+                  {clinic.access.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </section>
+              <section aria-labelledby="car">
                 <h2 id="car" className="flex items-center gap-2 border-b border-ink pb-2 text-[1.0625rem] font-bold">
                   <Icon name="car" size={20} />
                   자가용

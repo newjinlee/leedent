@@ -1,5 +1,6 @@
 import { clinic, treatments, type DayHours, type TreatmentSlug } from '@/data/clinic';
 import { treatmentContents } from '@/data/treatments-content';
+import { BANNED_CREDENTIAL, LEGACY, upgrade } from './content-upgrades';
 
 /**
  * 원장님이 /admin '문구 수정'에서 고칠 수 있는 내용.
@@ -35,7 +36,12 @@ export type TreatmentText = {
   steps: Pair[];
   notes: string[];
   faq: Pair[];
+  /** 보증·점검 일정 (비어 있으면 페이지에 안 보여요) */
+  care: Pair[];
 };
+
+/** 첫 화면 숫자 띠: 큰 글씨(value) + 설명(label) */
+export type Fact = { value: string; label: string };
 
 /**
  * 휴진 규칙 (원장님이 /admin '휴진 관리'에서 바꿔요)
@@ -59,6 +65,10 @@ export type SiteContent = {
     career: { group: string; items: string[] }[];
   };
   principles: Pair[];
+  /** 첫 화면 원장 소개 아래 숫자 띠 */
+  facts: Fact[];
+  /** 진료 안내 '치료 후 관리' */
+  aftercare: Pair[];
   treatments: Record<TreatmentSlug, TreatmentText>;
 };
 
@@ -94,6 +104,15 @@ export const LIMITS = {
   faqQ: 60,
   faqA: 300,
   faqs: 8,
+  careTitle: 24,
+  careBody: 160,
+  cares: 4,
+  factValue: 12,
+  factLabel: 24,
+  facts: 4,
+  aftercareTitle: 20,
+  aftercareBody: 160,
+  aftercares: 6,
   dayNote: 12,
   overrides: 400,
 } as const;
@@ -131,11 +150,24 @@ export const DEFAULT_CONTENT: SiteContent = {
     description: '경기도 남양주시 진접읍 장현천로 28 우경메디플라자 6층 602호',
   },
   doctor: {
-    greeting: `${clinic.openedYear}년 진접에 처음 문을 열었습니다. 상담부터 치료 마무리까지 직접 진료하고, 필요한 치료만 말씀드립니다.`,
+    greeting: `${clinic.openedYear}년 진접에 문을 연 뒤로 원장이 바뀐 적 없이 ${clinic.doctor.name} 원장이 직접 진료하고 있습니다. 상담부터 치료 마무리까지 직접 보고, 필요한 치료만 말씀드립니다.`,
     highlights: [...clinic.doctor.highlights],
     career: clinic.doctor.career.map((c) => ({ group: c.group, items: [...c.items] })),
   },
   principles: clinic.principles.map((p) => ({ title: p.title, body: p.body })),
+  facts: [
+    { value: `${clinic.openedYear}년부터`, label: '같은 원장이 직접 진료' },
+    { value: '1997년부터', label: '원장 임플란트 수술 경력' },
+    { value: '연 약 300개', label: '임플란트 식립 (2026년 기준)' },
+    { value: '10년', label: '임플란트 보증 (정기점검 시)' },
+  ],
+  aftercare: [
+    { title: '정기검진', body: '치아 상태에 따라 1~3개월 간격으로 검진합니다. 시기가 되면 문자로 알려 드리고, 검진 때 스케일링도 함께 합니다.' },
+    { title: '임플란트 점검', body: '심은 뒤 1개월 · 3개월 · 6개월, 그 뒤로는 1년마다 점검합니다. 정기점검을 받으시면 10년 동안 보증합니다.' },
+    { title: '수술 뒤 연락', body: '발치·임플란트 수술 다음 날 상태를 여쭙는 연락을 드립니다. 진료시간 밖에는 수술 때 따로 알려 드린 연락처로 연락해 주세요.' },
+    { title: '응급일 때', body: '정말 응급인 경우에는 고려대학교 의료원으로 의뢰합니다.' },
+    { title: '서류 · 결제', body: '실손보험 청구 서류는 진료 당일 바로 발급해 드립니다. 카드 무이자 할부도 가능합니다.' },
+  ],
   treatments: Object.fromEntries(
     treatments.map((t) => {
       const c = treatmentContents[t.slug];
@@ -149,6 +181,7 @@ export const DEFAULT_CONTENT: SiteContent = {
           steps: c.steps.map((s) => ({ title: s.title, body: s.body })),
           notes: [...c.notes],
           faq: c.faq.map((f) => ({ title: f.q, body: f.a })),
+          care: (c.care ?? []).map((x) => ({ title: x.title, body: x.body })),
         },
       ];
     }),
@@ -241,6 +274,20 @@ function heroTitleOf(v: unknown): string | null {
   return lines.join('\n');
 }
 
+function factsOf(v: unknown): Fact[] | null {
+  if (!Array.isArray(v)) return null;
+  const list = v
+    .map((x) => {
+      const o = (x ?? {}) as Record<string, unknown>;
+      const value = str(o.value, LIMITS.factValue);
+      const label = str(o.label, LIMITS.factLabel);
+      return value && label ? { value, label } : null;
+    })
+    .filter((x): x is Fact => x !== null)
+    .slice(0, LIMITS.facts);
+  return list.length ? list : null;
+}
+
 /** 저장된 JSON(무엇이든) → 화면에 써도 안전한 SiteContent */
 export function sanitizeContent(raw: unknown): SiteContent {
   const d = DEFAULT_CONTENT;
@@ -251,7 +298,8 @@ export function sanitizeContent(raw: unknown): SiteContent {
     ?.map((g: Record<string, unknown>) => {
       const group = str(g?.group, LIMITS.careerGroup);
       const items = strList(g?.items, LIMITS.careerItem, LIMITS.careerItems);
-      return group && items ? { group, items } : null;
+      const allowed = items?.filter((x) => !BANNED_CREDENTIAL.test(x));
+      return group && allowed?.length ? { group, items: allowed } : null;
     })
     .filter(Boolean)
     .slice(0, LIMITS.careerGroups) as SiteContent['doctor']['career'] | undefined;
@@ -262,16 +310,20 @@ export function sanitizeContent(raw: unknown): SiteContent {
     treatments.map(({ slug }) => {
       const t = (o.treatments?.[slug] ?? {}) as Record<string, unknown>;
       const def = d.treatments[slug];
+      // 손대지 않은 예전 기본 문구는 새 기본 문구로 (content-upgrades.ts)
+      const old = slug === 'implant' ? LEGACY.implant : null;
+      const up = <T,>(v: T, key: keyof typeof LEGACY.implant, next: T): T => (old ? upgrade(v, old[key], next) : v);
       return [
         slug,
         {
           description: str(t.description, LIMITS.description) ?? def.description,
-          headline: str(t.headline, LIMITS.headline) ?? def.headline,
-          intro: strList(t.intro, LIMITS.intro, LIMITS.intros) ?? def.intro,
-          forWho: strList(t.forWho, LIMITS.forWho, LIMITS.forWhos) ?? def.forWho,
-          steps: pairList(t.steps, LIMITS.stepTitle, LIMITS.stepBody, LIMITS.steps) ?? def.steps,
-          notes: strList(t.notes, LIMITS.note, LIMITS.notes, { allowEmpty: true }) ?? def.notes,
-          faq: pairList(t.faq, LIMITS.faqQ, LIMITS.faqA, LIMITS.faqs, { allowEmpty: true }) ?? def.faq,
+          headline: up(str(t.headline, LIMITS.headline) ?? def.headline, 'headline', def.headline),
+          intro: up(strList(t.intro, LIMITS.intro, LIMITS.intros) ?? def.intro, 'intro', def.intro),
+          forWho: up(strList(t.forWho, LIMITS.forWho, LIMITS.forWhos) ?? def.forWho, 'forWho', def.forWho),
+          steps: up(pairList(t.steps, LIMITS.stepTitle, LIMITS.stepBody, LIMITS.steps) ?? def.steps, 'steps', def.steps),
+          notes: up(strList(t.notes, LIMITS.note, LIMITS.notes, { allowEmpty: true }) ?? def.notes, 'notes', def.notes),
+          faq: up(pairList(t.faq, LIMITS.faqQ, LIMITS.faqA, LIMITS.faqs, { allowEmpty: true }) ?? def.faq, 'faq', def.faq),
+          care: pairList(t.care, LIMITS.careTitle, LIMITS.careBody, LIMITS.cares, { allowEmpty: true }) ?? def.care,
         },
       ];
     }),
@@ -290,12 +342,18 @@ export function sanitizeContent(raw: unknown): SiteContent {
       description: str(o.share?.description, LIMITS.shareDescription) ?? d.share.description,
     },
     doctor: {
-      greeting: str(o.doctor?.greeting, LIMITS.greeting) ?? d.doctor.greeting,
-      highlights: strList(o.doctor?.highlights, LIMITS.highlight, LIMITS.highlights) ?? d.doctor.highlights,
+      greeting: upgrade(str(o.doctor?.greeting, LIMITS.greeting) ?? d.doctor.greeting, LEGACY.greeting, d.doctor.greeting),
+      highlights: upgrade(
+        strList(o.doctor?.highlights, LIMITS.highlight, LIMITS.highlights) ?? d.doctor.highlights,
+        LEGACY.highlights,
+        d.doctor.highlights,
+      ).filter((x) => !BANNED_CREDENTIAL.test(x)),
       career: career && career.length ? career : d.doctor.career,
     },
     // 진료 원칙은 화면 배치(지그재그 3칸) 때문에 꼭 3개
-    principles: principles && principles.length === 3 ? principles : d.principles,
+    principles: upgrade(principles && principles.length === 3 ? principles : d.principles, LEGACY.principles, d.principles),
+    facts: factsOf(o.facts) ?? d.facts,
+    aftercare: pairList(o.aftercare, LIMITS.aftercareTitle, LIMITS.aftercareBody, LIMITS.aftercares, { allowEmpty: true }) ?? d.aftercare,
     treatments: treatmentText,
   };
 }

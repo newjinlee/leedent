@@ -12,7 +12,7 @@ import { insuranceItems, insuranceUpdatedAt } from '@/data/insurance';
 
 export const metadata: Metadata = {
   title: '진료 안내',
-  description: `남양주 진접 ${clinic.name} 진료시간, 전화 예약 방법, 임플란트·틀니 건강보험 적용 안내`,
+  description: `남양주 진접 ${clinic.name} 진료시간, 전화 예약 방법, 치료 후 정기검진·점검 일정, 임플란트·틀니 건강보험 적용 안내`,
   alternates: { canonical: '/guide' },
 };
 
@@ -49,6 +49,28 @@ export default async function GuidePage() {
           </div>
         </Container>
       </section>
+
+      {/* 치료 후 관리 (원장님이 /admin 콘텐츠 수정에서 고쳐요, 비우면 숨겨요) */}
+      {site.aftercare.length > 0 && (
+        <section aria-labelledby="aftercare-heading" className="border-t border-line">
+          <Container className="py-12 md:py-16">
+            <h2 id="aftercare-heading" className="text-h2">
+              치료 후 관리
+            </h2>
+            <p className="mt-3 max-w-[40rem] text-body text-ink-muted">
+              치료가 끝난 뒤에도 {clinic.doctor.name} 원장이 직접 점검합니다.
+            </p>
+            <dl className="mt-8 divide-y divide-line border-y border-line">
+              {site.aftercare.map((a) => (
+                <div key={a.title} className="grid gap-1 py-5 md:grid-cols-[11rem_1fr] md:gap-6">
+                  <dt className="text-h3">{a.title}</dt>
+                  <dd className="max-w-[40em] text-body text-ink-muted">{a.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </Container>
+        </section>
+      )}
 
       {/* 건강보험 */}
       <section aria-labelledby="insurance-heading" className="border-t border-line bg-surface">

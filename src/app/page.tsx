@@ -7,6 +7,7 @@ import CopyAddress from '@/components/common/CopyAddress';
 import HoursTable from '@/components/common/HoursTable';
 import Icon from '@/components/common/Icon';
 import SectionHeader from '@/components/common/SectionHeader';
+import FactsBand from '@/components/home/FactsBand';
 import TodayStatus from '@/components/common/TodayStatus';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
 import TreatmentIcon from '@/components/common/TreatmentIcon';
@@ -192,6 +193,9 @@ function Doctor({ content }: { content: SiteContent }) {
             <Icon name="arrow-right" size={18} />
           </Button>
         </div>
+      </Container>
+      <Container className="mt-12 md:mt-16">
+        <FactsBand facts={content.facts} />
       </Container>
     </section>
   );

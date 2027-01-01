@@ -46,7 +46,7 @@ export default function ClinicJsonLd({ content, closures }: { content: SiteConte
     '@id': `${SITE_URL}/#clinic`,
     name: clinic.name,
     alternateName: ['이종석치과', '이종석 치과'],
-    description: `${AREA.line}에 있는 ${doctor.specialty} 치과입니다. ${clinic.openedYear}년 진접에 개원해 ${doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다. 공휴일은 휴진하며, 예약은 전화로 받습니다.`,
+    description: `${AREA.line}에 있는 ${doctor.specialty} 치과입니다. ${clinic.openedYear}년 진접에 개원한 뒤로 원장이 바뀐 적 없이 ${doctor.name} 원장이 상담부터 임플란트 수술, 보철, 사후 점검까지 직접 진료합니다. 공휴일은 휴진합니다. ${clinic.reservationNote}`,
     url: SITE_URL,
     image: new URL('/images/og.jpg', SITE_URL).href,
     telephone: clinic.phone.replace(/^0/, '+82-'),
@@ -68,13 +68,34 @@ export default function ClinicJsonLd({ content, closures }: { content: SiteConte
     openingHoursSpecification: hours,
     ...(closed.length ? { specialOpeningHoursSpecification: closed } : {}),
     knowsAbout: ['치과보철', ...treatments.map((t) => t.label)],
+    isAcceptingNewPatients: true,
+    amenityFeature: [
+      ...clinic.access.map((name) => ({ '@type': 'LocationFeatureSpecification', name, value: true })),
+      { '@type': 'LocationFeatureSpecification', name: clinic.parking[0], value: true },
+    ],
     employee: {
       '@type': 'Person',
       name: doctor.name,
       jobTitle: `${doctor.title} · ${doctor.specialty}`,
       url: new URL('/about/doctor', SITE_URL).href,
+      alumniOf: { '@type': 'CollegeOrUniversity', name: '경희대학교 치과대학' },
+      hasCredential: [
+        {
+          '@type': 'EducationalOccupationalCredential',
+          credentialCategory: '전문의',
+          name: doctor.specialty,
+          recognizedBy: { '@type': 'GovernmentOrganization', name: '보건복지부' },
+        },
+        {
+          '@type': 'EducationalOccupationalCredential',
+          credentialCategory: 'degree',
+          name: '치의학박사',
+          recognizedBy: { '@type': 'CollegeOrUniversity', name: '연세대학교 치과대학' },
+        },
+      ],
     },
-    sameAs: [clinic.links.naverPlace, clinic.links.naverCafe],
+    // 네이버 카페는 더 이상 공식 안내 채널이 아니라 넣지 않아요
+    sameAs: [clinic.links.naverPlace],
   };
   const data = { '@context': 'https://schema.org', '@graph': [website, dentist] };
   return (

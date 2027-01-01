@@ -139,5 +139,8 @@ GA4 측정 ID `G-0DFMFH2GY7`(GA 계정 nwjnlee → 속성 leedent-87290 → 스�
 - `/llms.txt`: AI 검색이 먼저 읽을 병원 요약 (`src/app/llms.txt/route.ts`), 1분마다 최신 값으로.
 - 구글 서치 콘솔 소유 확인 파일: `public/google020a59df047c8d8e.html` (지우면 확인이 풀려요). Bing 웹마스터 도구는 서치 콘솔에서 가져와 연결.
 - IndexNow (Bing → ChatGPT 검색): 배포가 끝나면 `netlify/functions/deploy-succeeded.mts` 가 사이트맵 주소들을 자동으로 알려요. 키 파일 `public/818e496b7809b14b47a256f94d53715b.txt` 은 지우지 마세요. Netlify 함수 로그에 `IndexNow 200/202` 가 보이면 정상.
+- 원장님 인터뷰(2027-01-01) 반영: 첫 화면 숫자 띠(`facts`), 진료과목별 '보증과 점검'(`care`), 진료 안내 '치료 후 관리'(`aftercare`), 오시는 길 편의·접근(`clinic.access`). 모두 /admin 콘텐츠 수정에서 고쳐요.
+- 기본 문구를 바꾸면: 관리자 저장본이 기본 문구를 덮어써요. 원장님이 손대지 않은 칸만 새 문구로 바꾸려면 `src/lib/content-upgrades.ts` 의 `LEGACY` 에 예전 문구를 넣어요.
+- 학회 '인정의'처럼 법적 근거 없는 명칭은 저장돼 있어도 화면·검색 정보에서 빠져요 (`BANNED_CREDENTIAL`).
 - 사이트 밖이 더 중요해요: 네이버 플레이스(진료시간·휴진·사진·키워드), 네이버 서치어드바이저에 사이트맵 제출, 구글 비즈니스 프로필. 이름·주소·전화를 어디서나 똑같이.
 

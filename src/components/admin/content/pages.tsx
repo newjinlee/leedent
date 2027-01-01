@@ -24,6 +24,7 @@ export function PageCanvas({ id, d, set }: Props & { id: PageId }) {
   if (id === 'home') return <HomePage d={d} set={set} />;
   if (id === 'doctor') return <DoctorPage d={d} set={set} />;
   if (id === 'principles') return <PrinciplesPage d={d} set={set} />;
+  if (id === 'aftercare') return <AftercarePage d={d} set={set} />;
   if (id === 'share') return <SharePage d={d} set={set} />;
   return <TreatmentPage slug={id.slice(2) as TreatmentSlug} d={d} set={set} />;
 }
@@ -118,6 +119,28 @@ function HomePage({ d, set }: Props) {
                 )}
               />
             </div>
+          </div>
+        </div>
+
+        {/* 숫자로 보는 이종석치과 */}
+        <div className="mt-10">
+          <Tag>숫자 띠 · 사실만, 기준 연도나 조건을 함께 적어 주세요</Tag>
+          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+            <EditablePairs
+              value={d.facts.map((f) => ({ title: f.value, body: f.label }))}
+              onChange={(v) => set((x) => void (x.facts = v.map((p) => ({ value: p.title, label: p.body }))))}
+              itemName="숫자"
+              titleMax={LIMITS.factValue}
+              bodyMax={LIMITS.factLabel}
+              maxItems={LIMITS.facts}
+              render={(title, body, i, tools) => (
+                <div key={i} className="group rounded-2xl border border-line bg-paper p-5">
+                  <div className="tabular text-[1.5rem] leading-tight font-bold tracking-[-0.02em]">{title}</div>
+                  <div className="mt-2 text-[0.9375rem] leading-snug text-ink-muted">{body}</div>
+                  <div className="mt-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</div>
+                </div>
+              )}
+            />
           </div>
         </div>
       </section>
@@ -369,6 +392,31 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
         </div>
       </section>
 
+      {/* 보증과 점검 */}
+      <section className={`border-b border-line ${pad}`}>
+        <p className="text-h2">보증과 점검</p>
+        <div className="mt-6 grid gap-4 @3xl:grid-cols-3">
+          {t.care.length === 0 && <p className="text-[0.9375rem] text-ink-muted @3xl:col-span-3">비어 있으면 사이트에서 이 칸이 숨겨져요.</p>}
+          <EditablePairs
+            value={t.care}
+            onChange={(v) => up((x) => void (x.care = v))}
+            itemName="보증 · 점검"
+            titleMax={LIMITS.careTitle}
+            bodyMax={LIMITS.careBody}
+            maxItems={LIMITS.cares}
+            render={(title, body, i, tools) => (
+              <div key={i} className="group rounded-2xl border border-line bg-surface p-6">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 text-h3">{title}</div>
+                  <span className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</span>
+                </div>
+                <div className="mt-2 text-[1.0625rem] leading-relaxed text-ink-muted">{body}</div>
+              </div>
+            )}
+          />
+        </div>
+      </section>
+
       {/* 자주 묻는 질문 (편집 화면에서는 펼쳐서 보여요) */}
       <section className={pad}>
         <p className="text-h2">자주 묻는 질문</p>
@@ -397,6 +445,36 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
         </div>
       </section>
     </div>
+  );
+}
+
+/* ───────── 진료 안내 · 치료 후 관리 ───────── */
+function AftercarePage({ d, set }: Props) {
+  return (
+    <section className={pad}>
+      <Tag>진료 안내 페이지</Tag>
+      <p className="text-h2">치료 후 관리</p>
+      <p className="mt-3 max-w-[40rem] text-body text-ink-muted">치료가 끝난 뒤에도 {clinic.doctor.name} 원장이 직접 점검합니다.</p>
+      <div className="mt-8 divide-y divide-line border-y border-line">
+        {d.aftercare.length === 0 && <p className="py-5 text-[0.9375rem] text-ink-muted">비어 있으면 사이트에서 이 칸이 숨겨져요.</p>}
+        <EditablePairs
+          value={d.aftercare}
+          onChange={(v) => set((x) => void (x.aftercare = v))}
+          itemName="항목"
+          titleMax={LIMITS.aftercareTitle}
+          bodyMax={LIMITS.aftercareBody}
+          maxItems={LIMITS.aftercares}
+          render={(title, body, i, tools) => (
+            <div key={i} className="group grid gap-1 py-5 @3xl:grid-cols-[11rem_1fr_auto] @3xl:gap-6">
+              <div className="text-h3">{title}</div>
+              <div className="text-body text-ink-muted">{body}</div>
+              <span className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</span>
+            </div>
+          )}
+        />
+      </div>
+      <p className="mt-4 text-[0.8125rem] text-ink-muted">직원 연락처 같은 개인 번호는 적지 말아 주세요.</p>
+    </section>
   );
 }
 

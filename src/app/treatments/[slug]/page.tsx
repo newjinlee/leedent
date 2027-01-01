@@ -135,6 +135,25 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
         </Container>
       </section>
 
+      {/* 보증 · 점검 (원장님이 비우면 숨겨요) */}
+      {content.care.length > 0 && (
+        <section aria-labelledby="care" className="border-b border-line">
+          <Container className="py-12 md:py-16">
+            <h2 id="care" className="text-h2">
+              보증과 점검
+            </h2>
+            <ul className={`mt-8 grid gap-4 ${content.care.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+              {content.care.map((c, i) => (
+                <li key={i} className="rounded-2xl border border-line bg-surface p-6 md:p-7">
+                  <h3 className="text-h3">{c.title}</h3>
+                  <p className="mt-2 text-[1.0625rem] leading-relaxed text-ink-muted">{c.body}</p>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </section>
+      )}
+
       {/* FAQ (원장님이 질문을 모두 지우면 숨겨요) */}
       {content.faq.length > 0 && (
         <section aria-labelledby="faq">
