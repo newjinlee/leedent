@@ -107,6 +107,7 @@ export function clean(d: SiteContent): SiteContent {
           notes: lines(t.notes),
           faq: pairs(t.faq),
           care: pairs(t.care),
+          kinds: pairs(t.kinds),
         },
       ]),
     ) as SiteContent['treatments'],
@@ -183,6 +184,7 @@ export function problemsFor(id: PageId, d: SiteContent): string[] {
     lines(x.notes, LIMITS.note, LIMITS.notes, '알아두세요', true);
     pairs(x.faq, LIMITS.faqQ, LIMITS.faqA, LIMITS.faqs, '자주 묻는 질문', true);
     pairs(x.care, LIMITS.careTitle, LIMITS.careBody, LIMITS.cares, '보증 · 점검', true);
+    pairs(x.kinds, LIMITS.kindTitle, LIMITS.kindBody, LIMITS.kinds, '종류 한눈에 보기', true);
   }
   return [...new Set(out)];
 }

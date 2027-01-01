@@ -38,6 +38,8 @@ export type TreatmentText = {
   faq: Pair[];
   /** 보증·점검 일정 (비어 있으면 페이지에 안 보여요) */
   care: Pair[];
+  /** 종류 한눈에 보기 (보철: 크라운·인레이·브릿지…, 비어 있으면 안 보여요) */
+  kinds: Pair[];
 };
 
 /** 첫 화면 숫자 띠: 큰 글씨(value) + 설명(label) */
@@ -107,6 +109,9 @@ export const LIMITS = {
   careTitle: 24,
   careBody: 160,
   cares: 4,
+  kindTitle: 20,
+  kindBody: 140,
+  kinds: 6,
   factValue: 12,
   factLabel: 24,
   facts: 4,
@@ -182,6 +187,7 @@ export const DEFAULT_CONTENT: SiteContent = {
           notes: [...c.notes],
           faq: c.faq.map((f) => ({ title: f.q, body: f.a })),
           care: (c.care ?? []).map((x) => ({ title: x.title, body: x.body })),
+          kinds: (c.kinds ?? []).map((x) => ({ title: x.title, body: x.body })),
         },
       ];
     }),
@@ -326,6 +332,7 @@ export function sanitizeContent(raw: unknown): SiteContent {
           notes: up(strList(t.notes, LIMITS.note, LIMITS.notes, { allowEmpty: true }) ?? def.notes, 'notes', def.notes),
           faq: up(pairList(t.faq, LIMITS.faqQ, LIMITS.faqA, LIMITS.faqs, { allowEmpty: true }) ?? def.faq, 'faq', def.faq),
           care: up(pairList(t.care, LIMITS.careTitle, LIMITS.careBody, LIMITS.cares, { allowEmpty: true }) ?? def.care, 'care', def.care),
+          kinds: pairList(t.kinds, LIMITS.kindTitle, LIMITS.kindBody, LIMITS.kinds, { allowEmpty: true }) ?? def.kinds,
         },
       ];
     }),

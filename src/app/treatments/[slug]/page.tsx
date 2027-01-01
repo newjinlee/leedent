@@ -9,6 +9,8 @@ import { treatmentContents } from '@/data/treatments-content';
 import { summarizeHours } from '@/lib/site-content';
 import ImplantVisits from '@/components/treatments/ImplantVisits';
 import CheckupTimeline from '@/components/treatments/CheckupTimeline';
+import KindIcon from '@/components/treatments/KindIcon';
+import ProsthodontistNote from '@/components/treatments/ProsthodontistNote';
 import { getSiteContent } from '@/lib/site-content-server';
 
 type Params = { slug: string };
@@ -88,6 +90,31 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
           </div>
         </Container>
       </section>
+
+      {/* 종류 한눈에 보기 (보철) */}
+      {content.kinds.length > 0 && (
+        <section aria-labelledby="kinds" className="border-t border-line">
+          <Container className="py-12 md:py-16">
+            <h2 id="kinds" className="text-h2">
+              {meta.label} 종류 한눈에 보기
+            </h2>
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {content.kinds.map((k) => (
+                <li key={k.title} className="rounded-2xl border border-line bg-surface p-6">
+                  <KindIcon title={k.title} className="text-brand-deep" />
+                  <h3 className="mt-4 text-h3">{k.title}</h3>
+                  <p className="mt-2 text-[1.0625rem] leading-relaxed text-ink-muted">{k.body}</p>
+                </li>
+              ))}
+            </ul>
+            {meta.slug === 'prosthodontics' && (
+              <div className="mt-10">
+                <ProsthodontistNote headingLevel={3} />
+              </div>
+            )}
+          </Container>
+        </section>
+      )}
 
       {/* 치료 과정 */}
       <section aria-labelledby="steps" className="border-y border-line bg-surface">

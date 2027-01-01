@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Button from '@/components/common/Button';
+import ProsthodontistNote from '@/components/treatments/ProsthodontistNote';
 import Container from '@/components/common/Container';
 import Icon from '@/components/common/Icon';
 import Image from 'next/image';
@@ -67,6 +68,12 @@ export default async function DoctorPage() {
               ))}
             </div>
           </div>
+        </Container>
+      </section>
+
+      <section aria-labelledby="prosthodontist">
+        <Container className="py-12 md:py-16">
+          <ProsthodontistNote />
         </Container>
       </section>
 

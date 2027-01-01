@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import TreatmentIcon from '@/components/common/TreatmentIcon';
+import KindIcon from '@/components/treatments/KindIcon';
 import { clinic, treatments, type TreatmentSlug } from '@/data/clinic';
 import { LIMITS, type SiteContent } from '@/lib/site-content';
 import lobbySign from '../../../../public/images/lobby-sign.jpg';
@@ -340,6 +341,32 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
               />
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 종류 한눈에 보기 */}
+      <section className={`border-t border-line ${pad}`}>
+        <p className="text-h2">{meta.label} 종류 한눈에 보기</p>
+        <p className="mt-2 text-[0.8125rem] text-ink-muted">
+          제목에 크라운·인레이·브릿지·틀니·임플란트가 들어가면 그 그림이 같이 나와요. 비어 있으면 사이트에서 숨겨져요.
+        </p>
+        <div className="mt-6 grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
+          <EditablePairs
+            value={t.kinds}
+            onChange={(v) => up((x) => void (x.kinds = v))}
+            itemName="종류"
+            titleMax={LIMITS.kindTitle}
+            bodyMax={LIMITS.kindBody}
+            maxItems={LIMITS.kinds}
+            render={(title, body, i, tools) => (
+              <div key={i} className="group rounded-2xl border border-line bg-surface p-6">
+                <KindIcon title={t.kinds[i]?.title ?? ''} className="text-brand-deep" />
+                <div className="mt-4 text-h3">{title}</div>
+                <div className="mt-2 text-[1.0625rem] leading-relaxed text-ink-muted">{body}</div>
+                <div className="mt-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</div>
+              </div>
+            )}
+          />
         </div>
       </section>
 
