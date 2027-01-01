@@ -8,6 +8,8 @@ import HoursTable from '@/components/common/HoursTable';
 import Icon from '@/components/common/Icon';
 import SectionHeader from '@/components/common/SectionHeader';
 import FactsBand from '@/components/home/FactsBand';
+import HeroSlides from '@/components/home/HeroSlides';
+import { equipmentList, slideIds } from '@/lib/home-media';
 import { ProsthodontistSummary } from '@/components/treatments/ProsthodontistNote';
 import TodayStatus from '@/components/common/TodayStatus';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
@@ -38,12 +40,12 @@ export default async function HomePage() {
   return (
     <>
       <ClinicJsonLd content={content} closures={closures} />
-      <Hero content={content} />
+      <Hero content={content} photos={photos} />
       <Doctor content={content} />
       {/* 순서: 누가(원장) → 내 문제(고민) → 해결 방법(진료과목) → 근거(시설·장비) → 약속(진료 원칙) → 방문 */}
       <Concerns />
       <Treatments content={content} />
-      <Spaces photos={photos} />
+      <Equipment content={content} photos={photos} />
       <Principles content={content} />
       <Visit content={content} />
       <ClosingCta />
@@ -52,22 +54,33 @@ export default async function HomePage() {
 }
 
 /* ───────── 히어로: 화면을 채우는 로비 사인월 + 정보 띠 ───────── */
-function Hero({ content }: { content: SiteContent }) {
+function Hero({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }) {
   const hours = summarizeHours(content.hours, content.schedule);
   const titleLines = content.hero.title.split('\n');
+  const byId = new Map(photos.map((p) => [p.id, p]));
+  const slides = slideIds(content, photos).flatMap((id) => byId.get(id) ?? []);
   return (
     <section aria-labelledby="hero-title" className="px-3 pt-3 md:px-4 md:pt-4">
       <div className="relative overflow-hidden rounded-[1.75rem] border border-line bg-surface md:rounded-[2.25rem]">
-        {/* 사진: 모바일·태블릿은 위쪽, PC는 오른쪽 60%를 채우고 왼쪽으로 흐려져요 */}
+        {/* 사진: 모바일·태블릿은 위쪽, PC는 오른쪽 60%를 채우고 왼쪽으로 흐려져요.
+            첫 장은 아트월, 그다음은 원장님이 사진 탭에서 고른 시설 사진 (천천히 넘어가요) */}
         <div className="relative aspect-[4/3] md:aspect-[16/9] lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[60%]">
-          <Image
-            src={lobbySign}
-            alt="로비 사인월. 서리 유리 벽에 '보철과 전문의 이종석치과' 검정 글자와 은빛 사과 장식이 붙어 있습니다."
-            fill
-            priority
-            placeholder="blur"
-            sizes="(min-width: 1024px) 60vw, 100vw"
-            className="object-cover object-[50%_62%] md:max-lg:object-[50%_80%] lg:object-[100%_50%] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_8%,black_34%)]"
+          <HeroSlides
+            maskClassName="lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_8%,black_34%)]"
+            labels={['로비 사인월', ...slides.map((p) => p.caption || '원내 사진')]}
+            slides={[
+              <Image
+                key="lobby"
+                src={lobbySign}
+                alt="로비 사인월. 서리 유리 벽에 '보철과 전문의 이종석치과' 검정 글자와 은빛 사과 장식이 붙어 있습니다."
+                fill
+                priority
+                placeholder="blur"
+                sizes="(min-width: 1024px) 60vw, 100vw"
+                className="object-cover object-[50%_62%] md:max-lg:object-[50%_80%] lg:object-[100%_50%]"
+              />,
+              ...slides.map((p) => <PhotoImage key={p.key} photo={p} sizes="(min-width: 1024px) 60vw, 100vw" />),
+            ]}
           />
         </div>
 
@@ -340,62 +353,40 @@ function Treatments({ content }: { content: SiteContent }) {
   );
 }
 
-/* ───────── 04 둘러보기: 크기가 다른 사진 콜라주 ───────── */
-const COLLAGE = [
-  'col-span-2 aspect-[16/10] md:aspect-auto md:col-span-7 md:col-start-1 md:row-span-4 md:row-start-1',
-  'aspect-square md:aspect-auto md:col-span-5 md:col-start-8 md:row-span-3 md:row-start-1',
-  'aspect-square md:aspect-auto md:col-span-5 md:col-start-8 md:row-span-3 md:row-start-4',
-  'aspect-square md:aspect-auto md:col-span-4 md:col-start-1 md:row-span-2 md:row-start-5',
-  'aspect-square md:aspect-auto md:col-span-3 md:col-start-5 md:row-span-2 md:row-start-5',
-];
-
-/** 사진이 5장 이상이면 콜라주, 적으면 단순한 격자 */
-function Spaces({ photos }: { photos: ShowPhoto[] }) {
-  const collage = photos.length >= 5;
-  const shown = photos.slice(0, 5);
+/* ───────── 04 진료 장비: 원장님이 실제로 쓰는 장비 (사진 + 이름 + 환자에게 좋은 점 한 줄) ───────── */
+function Equipment({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }) {
+  const byId = new Map(photos.map((p) => [p.id, p]));
+  const items = equipmentList(content, photos);
+  if (!items.length) return null;
+  const single = items.length === 1;
   return (
-    <section aria-labelledby="spaces-title" className="section-y border-y border-line bg-surface">
+    <section aria-labelledby="equipment-title" className="section-y border-y border-line bg-surface">
       <Container>
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <SectionHeader
-            index="04"
-            label="둘러보기"
-            id="spaces-title"
-            title="시설 · 장비"
-          />
+          <SectionHeader index="04" label="진료 장비" id="equipment-title" title="진료에 쓰는 장비" />
           <Button href="/about/gallery" variant="ghost" className="shrink-0 self-start md:self-auto">
             사진 더 보기
             <Icon name="arrow-right" size={18} />
           </Button>
         </div>
-        <ul
-          className={
-            collage
-              ? 'mt-12 grid grid-cols-2 gap-3 md:grid-cols-12 md:grid-rows-[repeat(6,4.25rem)] md:gap-4 lg:grid-rows-[repeat(6,5.75rem)]'
-              : 'mt-12 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4'
-          }
-        >
-          {shown.map((s, i) => (
-            <li
-              key={s.key}
-              className={`relative overflow-hidden rounded-2xl bg-brand-soft ${
-                collage ? COLLAGE[i] : `aspect-[4/3] ${i === 0 && shown.length % 2 === 1 ? 'max-md:col-span-2' : ''}`
-              }`}
-            >
-              <figure className="h-full">
-                <PhotoImage
-                  photo={s}
-                  sizes={collage && i === 0 ? '(min-width: 768px) 60vw, 100vw' : '(min-width: 768px) 40vw, 50vw'}
-                  className="saturate-[0.88] transition-transform duration-500 hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100"
-                />
-                {s.caption && (
-                  <figcaption className="glass absolute bottom-3 left-3 rounded-full border border-white/70 px-3 py-1 text-[0.8125rem] font-semibold text-ink">
-                    {s.caption}
-                  </figcaption>
-                )}
-              </figure>
-            </li>
-          ))}
+        <ul className={`mt-12 grid gap-4 ${single ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+          {items.map((e) => {
+            const photo = byId.get(e.photoId)!;
+            return (
+              <li
+                key={e.photoId}
+                className={`overflow-hidden rounded-2xl border border-line bg-surface ${single ? 'md:grid md:grid-cols-[1.25fr_1fr]' : ''}`}
+              >
+                <div className="relative aspect-[4/3]">
+                  <PhotoImage photo={photo} sizes={single ? '(min-width: 768px) 55vw, 100vw' : '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'} />
+                </div>
+                <div className={`p-6 ${single ? 'md:flex md:flex-col md:justify-center md:p-10' : ''}`}>
+                  <h3 className="text-h3 font-bold">{e.name}</h3>
+                  {e.body && <p className="mt-2 text-body text-ink-muted">{e.body}</p>}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </section>

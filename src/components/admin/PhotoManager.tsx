@@ -15,24 +15,28 @@ import {
 import { SortableContext, rectSwappingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import NextImage from 'next/image';
-import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { refreshSite } from '@/app/admin/actions';
 import { firebaseProjectId } from '@/lib/closures';
 import { clinic } from '@/data/clinic';
 import { firebase } from '@/lib/firebase-client';
 import { CAPTION_MAX, MAX_PHOTOS, photoUrl, type Photo } from '@/lib/photos';
-import { adminMessage, primaryCls, secondaryCls } from './admin-ui';
+import { adminMessage, inputCls, primaryCls, secondaryCls } from './admin-ui';
+import { loadSite, updateSite } from './site-doc';
+import { equipmentList, slideIds } from '@/lib/home-media';
+import { equipmentDefaultBody, LIMITS, type SiteContent } from '@/lib/site-content';
 import { Editable } from './content/Editable';
 
 /**
- * 원장님 '사진' 탭: 사이트 '둘러보기'와 같은 모양에서 사진을 올리고, 이름·순서를 바꾸고, 바꾸거나 지워요.
- * - 앞의 5장은 첫 화면 콜라주 모양 그대로, 나머지는 '둘러보기 · 장비' 페이지에만
+ * 원장님 '사진' 탭: 사진을 올리고, 이름·순서를 바꾸고, 바꾸거나 지워요. 최대 10장.
+ * - 사진마다 '첫 화면 슬라이드'(맨 위, 아트월 다음) 또는 '진료 장비'(첫 화면 04)를 골라요 → content/site 에 저장
+ *   (고르기 전에는 자동: 장비 이름이 적힌 사진은 장비, 나머지 앞 4장은 슬라이드. src/lib/home-media.ts)
+ * - 장비는 사진 이름표가 장비 이름, 아래 칸에 '환자에게 좋은 점 한 줄'
  * - 사진 위 이름표를 눌러 바로 고치면 자동 저장
- * - 사진을 끌어서 다른 사진 자리에 놓으면 두 사진 자리가 바뀌어요 (폰은 꾹 눌렀다가 끌기)
+ * - 사진을 끌어서 다른 사진 자리에 놓으면 두 사진 자리가 바뀌어요 (폰은 꾹 눌렀다가 끌기). 슬라이드·장비 순서도 이 순서
  * - PC: 사진 파일을 끌어다 놓아도 올라가요
- * - 최대 10장
  * - 올릴 때 휴대폰에서 자동으로 줄여요 (긴 변 1600px + 목록용 800px, 합쳐서 1MB 이하)
- * - 첫 화면 '둘러보기'에는 앞의 5장, '둘러보기 · 장비' 페이지에는 전부 나와요
+ * - '둘러보기 · 장비' 페이지에는 전부 나와요
  * - 올린 사진이 없으면 '기본 사진 불러오기'로 코드에 있는 기본 사진(clinic.spaces)을 설명까지 그대로 옮겨 와요
  */
 
@@ -144,15 +148,6 @@ async function listPhotos(): Promise<Photo[]> {
     .sort((a, b) => a.order - b.order);
 }
 
-/** 첫 화면 '둘러보기' 콜라주 자리 (src/app/page.tsx 와 같은 배치, 편집 화면 폭 기준 @3xl) */
-const COLLAGE = [
-  'col-span-2 aspect-[16/10] @3xl:aspect-auto @3xl:col-span-7 @3xl:col-start-1 @3xl:row-span-4 @3xl:row-start-1',
-  'aspect-square @3xl:aspect-auto @3xl:col-span-5 @3xl:col-start-8 @3xl:row-span-3 @3xl:row-start-1',
-  'aspect-square @3xl:aspect-auto @3xl:col-span-5 @3xl:col-start-8 @3xl:row-span-3 @3xl:row-start-4',
-  'aspect-square @3xl:aspect-auto @3xl:col-span-4 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-5',
-  'aspect-square @3xl:aspect-auto @3xl:col-span-3 @3xl:col-start-5 @3xl:row-span-2 @3xl:row-start-5',
-];
-const HOME_COUNT = 5;
 
 export default function PhotoManager({ user }: { user: User }) {
   const [items, setItems] = useState<Photo[] | null>(null);
@@ -161,6 +156,17 @@ export default function PhotoManager({ user }: { user: User }) {
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [dropping, setDropping] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  /** 첫 화면 슬라이드·장비 설정 (content/site) */
+  const [site, setSite] = useState<SiteContent | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadSite()
+      .then((c) => alive && setSite(c))
+      .catch((err) => alive && setError(adminMessage(err)));
+    return () => {
+      alive = false;
+    };
+  }, []);
   // 마우스: 조금 움직이면 끌기 시작 (이름표 누르기는 그대로) / 폰: 꾹 누르면 끌기 (밀면 화면 스크롤)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -279,8 +285,96 @@ export default function PhotoManager({ user }: { user: User }) {
     );
   };
 
+  // 사진마다 역할: 첫 화면 슬라이드 / 진료 장비 (둘 중 하나만). 고르기 전에는 자동 규칙(home-media.ts)
+  const pics = (items ?? []).map((p) => ({ id: p.id, caption: p.caption }));
+  const slides = site ? slideIds(site, pics) : [];
+  const equip = site ? equipmentList(site, pics) : [];
+  const bodyOf = new Map((site?.equipment ?? []).map((e) => [e.photoId, e.body]));
+  const [roleBusy, setRoleBusy] = useState(false);
+
+  const saveRoles = async (nextSlides: string[], nextEquip: { photoId: string; body: string }[], text: string) => {
+    if (!items) return;
+    const order = new Map(items.map((p, i) => [p.id, i]));
+    const byOrder = (a: string, b: string) => (order.get(a) ?? 0) - (order.get(b) ?? 0);
+    setRoleBusy(true);
+    setError('');
+    try {
+      const after = await updateSite(user, (c) => {
+        c.heroSlides = [...nextSlides].sort(byOrder);
+        c.equipment = [...nextEquip].sort((a, b) => byOrder(a.photoId, b.photoId));
+      });
+      setSite(after);
+      setStatus(text);
+    } catch (err) {
+      setError(adminMessage(err));
+    } finally {
+      setRoleBusy(false);
+    }
+  };
+
+  const currentEquip = () => equip.map((e) => ({ photoId: e.photoId, body: bodyOf.get(e.photoId) ?? '' }));
+
+  const toggleSlide = (p: Photo) => {
+    if (slides.includes(p.id)) return saveRoles(slides.filter((x) => x !== p.id), currentEquip(), '첫 화면 슬라이드에서 뺐습니다. 1분 안에 반영됩니다.');
+    if (slides.length >= LIMITS.heroSlides) return setError(`첫 화면 슬라이드는 아트월 다음에 ${LIMITS.heroSlides}장까지예요. 다른 사진을 먼저 빼 주세요.`);
+    return saveRoles(
+      [...slides, p.id],
+      currentEquip().filter((e) => e.photoId !== p.id),
+      '첫 화면 슬라이드에 넣었습니다. 1분 안에 반영됩니다.',
+    );
+  };
+
+  const toggleEquip = (p: Photo) => {
+    const now = currentEquip();
+    if (now.some((e) => e.photoId === p.id)) return saveRoles(slides, now.filter((e) => e.photoId !== p.id), '진료 장비에서 뺐습니다. 1분 안에 반영됩니다.');
+    if (now.length >= LIMITS.equipment) return setError(`진료 장비는 ${LIMITS.equipment}개까지예요.`);
+    return saveRoles(slides.filter((x) => x !== p.id), [...now, { photoId: p.id, body: '' }], '진료 장비에 넣었습니다. 사진 이름표에 장비 이름을 적어 주세요.');
+  };
+
+  const saveBody = (p: Photo, body: string) => {
+    const v = body.trim().slice(0, LIMITS.equipmentBody);
+    const now = currentEquip();
+    if ((now.find((e) => e.photoId === p.id)?.body ?? '') === v) return;
+    return saveRoles(slides, now.map((e) => (e.photoId === p.id ? { ...e, body: v } : e)), '장비 설명을 저장했습니다. 1분 안에 반영됩니다.');
+  };
+
+  const roleChip =
+    'inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-2 text-[0.875rem] font-semibold hover:border-ink disabled:opacity-50 aria-pressed:border-brand aria-pressed:text-brand aria-pressed:ring-1 aria-pressed:ring-brand';
+
+  const footer = (p: Photo) => {
+    const isSlide = slides.includes(p.id);
+    const isEquip = equip.some((e) => e.photoId === p.id);
+    return (
+      <div>
+        <div className="flex gap-1.5">
+          <button type="button" aria-pressed={isSlide} disabled={!site || roleBusy} onClick={() => toggleSlide(p)} className={roleChip}>
+            {isSlide ? `✓ 첫 화면 ${slides.indexOf(p.id) + 2}번째` : '첫 화면 슬라이드'}
+          </button>
+          <button type="button" aria-pressed={isEquip} disabled={!site || roleBusy} onClick={() => toggleEquip(p)} className={roleChip}>
+            {isEquip ? '✓ 진료 장비' : '진료 장비'}
+          </button>
+        </div>
+        {isEquip && (
+          <label className="mt-2 block text-[0.8125rem] font-semibold">
+            환자에게 좋은 점 한 줄
+            <input
+              key={`${p.id}-${bodyOf.get(p.id) ?? ''}`}
+              defaultValue={bodyOf.get(p.id) ?? ''}
+              maxLength={LIMITS.equipmentBody}
+              placeholder={equipmentDefaultBody(p.caption) || '예: 본 뜨는 재료 없이 입안을 촬영합니다.'}
+              onBlur={(e) => saveBody(p, e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+              className={`${inputCls} mt-1 min-h-11 text-[0.9375rem]`}
+            />
+            <span className="mt-1 block font-normal text-ink-muted">비워 두면 흐린 글씨(예시)가 그대로 보여요. 장비 이름은 사진 이름표에 적어요.</span>
+          </label>
+        )}
+      </div>
+    );
+  };
+
   const tile = (p: Photo, i: number, cls: string) => (
-    <PhotoTile key={p.id} photo={p} index={i} className={cls} onChanged={changed} onError={setError} />
+    <PhotoTile key={p.id} photo={p} index={i} className={cls} onChanged={changed} onError={setError} footer={footer(p)} />
   );
 
   const pending = uploading ? Array.from({ length: uploading.total - uploading.done }, (_, k) => k) : [];
@@ -297,9 +391,6 @@ export default function PhotoManager({ user }: { user: User }) {
       </label>
     ) : null;
 
-  const home = items?.slice(0, HOME_COUNT) ?? [];
-  const rest = items?.slice(HOME_COUNT) ?? [];
-  const collage = home.length >= HOME_COUNT;
 
   return (
     <div className="mt-8" onDragOver={(e) => e.dataTransfer.types.includes('Files') && (e.preventDefault(), setDropping(true))} onDragLeave={() => setDropping(false)} onDrop={onDrop}>
@@ -365,36 +456,19 @@ export default function PhotoManager({ user }: { user: User }) {
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={items.map((p) => p.id)} strategy={rectSwappingStrategy}>
-            {/* 첫 화면 둘러보기 */}
-            <p className="text-eyebrow text-brand-deep">첫 화면 &lsquo;둘러보기&rsquo; · 앞의 {HOME_COUNT}장</p>
-            <div
-              className={
-                collage
-                  ? 'mt-4 grid grid-cols-2 gap-3 @3xl:grid-cols-12 @3xl:grid-rows-[repeat(6,5rem)] @3xl:gap-4 @5xl:grid-rows-[repeat(6,5.75rem)]'
-                  : 'mt-4 grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-4'
-              }
-            >
-              {home.map((p, i) => tile(p, i, collage ? COLLAGE[i] : `aspect-[4/3] ${i === 0 && home.length % 2 === 1 ? 'max-@3xl:col-span-2' : ''}`))}
-              {!collage && pending.map((k) => <PendingTile key={`p${k}`} className="aspect-[4/3]" />)}
-              {!collage && addTile('aspect-[4/3]')}
+            <p className="text-eyebrow text-brand-deep">
+              사진마다 &lsquo;첫 화면 슬라이드&rsquo;(맨 위, 아트월 다음) 또는 &lsquo;진료 장비&rsquo;(04)를 골라요
+            </p>
+            {site && site.heroSlides === null && (
+              <p className="mt-1 text-[0.875rem] text-ink-muted">아직 고르지 않아서 자동으로 나뉘어 있어요: 장비 이름(CT·스캐너 등)이 적힌 사진은 장비, 나머지 앞 4장은 슬라이드.</p>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 @3xl:grid-cols-3 @3xl:gap-x-4">
+              {items.map((p, i) => tile(p, i, ''))}
+              {pending.map((k) => (
+                <PendingTile key={`p${k}`} className="aspect-[4/3]" />
+              ))}
+              {addTile('aspect-[4/3]')}
             </div>
-            {!collage && (
-              <p className="mt-3 text-[0.875rem] text-ink-muted">{HOME_COUNT}장이 되면 첫 화면처럼 크기가 다른 사진 배치로 바뀌어요.</p>
-            )}
-
-            {/* 나머지 */}
-            {collage && (
-              <>
-                <p className="mt-10 text-eyebrow text-brand-deep">&lsquo;둘러보기 · 장비&rsquo; 페이지에만 보이는 사진</p>
-                <div className="mt-4 grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-4">
-                  {rest.map((p, i) => tile(p, i + HOME_COUNT, 'aspect-[4/3]'))}
-                  {pending.map((k) => (
-                    <PendingTile key={`p${k}`} className="aspect-[4/3]" />
-                  ))}
-                  {addTile('aspect-[4/3]')}
-                </div>
-              </>
-            )}
             </SortableContext>
           </DndContext>
         )}
@@ -467,12 +541,15 @@ function PhotoTile({
   className,
   onChanged,
   onError,
+  footer,
 }: {
   photo: Photo;
   index: number;
   className: string;
   onChanged: (text: string) => Promise<void>;
   onError: (text: string) => void;
+  /** 사진 아래: 첫 화면 슬라이드 · 장비 고르기 */
+  footer?: ReactNode;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({ id: photo.id });
   const [caption, setCaption] = useState(photo.caption);
@@ -521,10 +598,11 @@ function PhotoTile({
       {...listeners}
       aria-roledescription="끌어서 자리를 바꿀 수 있는 사진"
       aria-label={`${index + 1}번 사진${photo.caption ? ` ${photo.caption}` : ''}`}
-      className={`group relative touch-manipulation overflow-hidden rounded-2xl bg-brand-soft select-none [-webkit-touch-callout:none] ${
+      className={`relative touch-manipulation rounded-2xl select-none [-webkit-touch-callout:none] ${
         isDragging ? 'z-30 cursor-grabbing shadow-2xl ring-4 ring-ink' : 'cursor-grab'
       } ${isOver && !isDragging ? 'ring-4 ring-brand-deep' : ''} ${className}`}
     >
+      <div className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-brand-soft">
       {/* eslint-disable-next-line @next/next/no-img-element -- 관리 화면 미리보기 */}
       <img src={photoUrl(photo, 'thumb')} alt={photo.caption || `사진 ${index + 1}`} draggable={false} className="absolute inset-0 h-full w-full object-cover saturate-[0.88]" />
 
@@ -605,6 +683,12 @@ function PhotoTile({
               지우기
             </button>
           </div>
+        </div>
+      )}
+      </div>
+      {footer && (
+        <div className="mt-2" {...stopDrag}>
+          {footer}
         </div>
       )}
     </div>

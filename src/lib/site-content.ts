@@ -67,10 +67,20 @@ export type MonthNotice = {
   message: string;
 };
 
+/** 첫 화면 '진료 장비' 한 칸: 사진(둘러보기 사진 id) + 환자에게 좋은 점 한 줄. 이름은 사진 이름표 */
+export type EquipmentItem = { photoId: string; body: string };
+
 export type SiteContent = {
   hours: HoursDay[];
   schedule: ScheduleRules;
   monthNotice: MonthNotice;
+  /**
+   * 첫 화면 맨 위 슬라이드에 넣을 사진 (둘러보기 사진 id, 아트월 다음부터 순서대로).
+   * null 이면 자동: 장비가 아닌 사진 앞에서 4장
+   */
+  heroSlides: string[] | null;
+  /** 첫 화면 '진료 장비'. null 이면 자동: 이름표에 CT 가 들어간 사진 */
+  equipment: EquipmentItem[] | null;
   hero: { title: string; lead: string };
   slogan: string;
   share: { title: string; description: string };
@@ -133,6 +143,9 @@ export const LIMITS = {
   aftercares: 6,
   dayNote: 12,
   monthNoticeMessage: 120,
+  heroSlides: 5,
+  equipment: 6,
+  equipmentBody: 60,
   overrides: 400,
 } as const;
 
@@ -160,6 +173,8 @@ export const DEFAULT_CONTENT: SiteContent = {
   hours: defaultHours(),
   schedule: DEFAULT_SCHEDULE,
   monthNotice: { mode: 'off', month: '', message: '' },
+  heroSlides: null,
+  equipment: null,
   hero: {
     title: '가족에게 권하지 않을 치료는\n환자분들에게 권하지 않습니다',
     lead: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다.`,
@@ -319,6 +334,38 @@ function monthNoticeOf(v: unknown): MonthNotice {
   return { mode: mode === 'month' && !month ? 'off' : mode, month, message };
 }
 
+const PHOTO_ID = /^[\w/.-]{1,120}$/;
+
+function heroSlidesOf(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  return [...new Set(v.filter((x): x is string => typeof x === 'string' && PHOTO_ID.test(x)))].slice(0, LIMITS.heroSlides);
+}
+
+function equipmentOf(v: unknown): EquipmentItem[] | null {
+  if (!Array.isArray(v)) return null;
+  const seen = new Set<string>();
+  const out: EquipmentItem[] = [];
+  for (const x of v) {
+    const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    if (typeof o.photoId !== 'string' || !PHOTO_ID.test(o.photoId) || seen.has(o.photoId)) continue;
+    seen.add(o.photoId);
+    out.push({ photoId: o.photoId, body: str(o.body, LIMITS.equipmentBody, { allowEmpty: true }) ?? '' });
+  }
+  return out.slice(0, LIMITS.equipment);
+}
+
+/** 장비 사진 이름표에서 '환자에게 좋은 점' 기본 문구 (원장님이 비워 두면 이걸 보여줘요) */
+export function equipmentDefaultBody(caption: string) {
+  if (/CT|씨티/i.test(caption)) return '잇몸뼈의 높이와 폭, 신경 위치를 3차원으로 확인합니다.';
+  if (/스캐너|구강\s*스캔/.test(caption)) return '본 뜨는 재료 없이 입안을 3차원으로 촬영합니다.';
+  if (/엔진|모터/.test(caption)) return '임플란트를 심을 때 회전 속도와 힘을 세밀하게 조절합니다.';
+  if (/미백/.test(caption)) return '치아 미백에 쓰는 장비입니다.';
+  return '';
+}
+
+/** 장비로 볼 사진인지 (자동일 때) */
+export const isEquipmentCaption = (caption: string) => /CT|씨티|스캐너|엔진|미백기/i.test(caption);
+
 export function sanitizeContent(raw: unknown): SiteContent {
   const d = DEFAULT_CONTENT;
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -366,6 +413,8 @@ export function sanitizeContent(raw: unknown): SiteContent {
     hours: hoursOf(o.hours),
     schedule: scheduleOf(o.schedule),
     monthNotice: monthNoticeOf(o.monthNotice),
+    heroSlides: heroSlidesOf(o.heroSlides),
+    equipment: equipmentOf(o.equipment),
     hero: {
       title: heroTitleOf(o.hero?.title) ?? d.hero.title,
       lead: str(o.hero?.lead, LIMITS.heroLead) ?? d.hero.lead,

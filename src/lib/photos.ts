@@ -25,7 +25,7 @@ export type Photo = {
 };
 
 /** 화면에 쓰는 사진 한 장 (Firestore 사진이든 기본 사진이든 같은 모양) */
-export type ShowPhoto = { key: string; full: string; thumb: string; alt: string; caption: string; w: number; h: number };
+export type ShowPhoto = { id: string; key: string; full: string; thumb: string; alt: string; caption: string; w: number; h: number };
 
 export const photoUrl = (p: Pick<Photo, 'id' | 'v'>, size: 'full' | 'thumb') => `/photos/${p.id}/${p.v}/${size}`;
 
@@ -73,6 +73,7 @@ export async function getShowPhotos(): Promise<{ photos: ShowPhoto[]; uploaded: 
     return {
       uploaded: true,
       photos: list.map((p) => ({
+        id: p.id,
         key: p.id + p.v,
         full: photoUrl(p, 'full'),
         thumb: photoUrl(p, 'thumb'),
@@ -85,6 +86,6 @@ export async function getShowPhotos(): Promise<{ photos: ShowPhoto[]; uploaded: 
   }
   return {
     uploaded: false,
-    photos: clinic.spaces.map((s) => ({ key: s.src, full: s.src, thumb: s.src, alt: s.alt, caption: s.caption, w: s.w, h: s.h })),
+    photos: clinic.spaces.map((s) => ({ id: s.src, key: s.src, full: s.src, thumb: s.src, alt: s.alt, caption: s.caption, w: s.w, h: s.h })),
   };
 }

@@ -74,6 +74,8 @@ export function clean(d: SiteContent): SiteContent {
     ),
     schedule: d.schedule,
     monthNotice: d.monthNotice,
+    heroSlides: d.heroSlides,
+    equipment: d.equipment,
     hero: {
       title: d.hero.title
         .split('\n')
