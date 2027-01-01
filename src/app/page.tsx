@@ -409,6 +409,11 @@ function Spaces({ photos }: { photos: ShowPhoto[] }) {
 /* ───────── 06 진료시간 · 오시는 길 ───────── */
 function Visit({ content }: { content: SiteContent }) {
   const hours = summarizeHours(content.hours, content.schedule);
+  // 제목은 방문을 돕는 말로 (휴진 요일은 시간표·헤더에 이미 보여요). 진료시간·주차 정보에서 만들어요
+  const sat = content.hours[6];
+  const satLine = sat.closed ? '' : sat.close <= '13:00' ? '토요일 오전 진료' : '토요일 진료';
+  const freeParking = clinic.parking[0]?.match(/\d+시간 무료/)?.[0];
+  const visitTitle = [satLine, freeParking && `주차 ${freeParking}`].filter(Boolean).join(' · ') || hours.closedTitle;
   return (
     <section aria-labelledby="visit-title" className="section-y">
       <Container>
@@ -416,7 +421,7 @@ function Visit({ content }: { content: SiteContent }) {
           index="06"
           label="진료시간 · 오시는 길"
           id="visit-title"
-          title={hours.closedTitle}
+          title={visitTitle}
           description={clinic.reservationNote}
         />
         <div className="mt-12 grid gap-6 lg:grid-cols-12 lg:gap-8">
