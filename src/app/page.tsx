@@ -250,28 +250,28 @@ function Principles({ content }: { content: SiteContent }) {
               <li
                 key={p.title}
                 className={`group relative isolate flex flex-col overflow-hidden rounded-[1.5rem] border border-line bg-surface transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ink/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
-                  ['', 'md:mt-16', 'md:mt-32'][i] ?? ''
+                  ['', 'md:mt-8', 'md:mt-16'][i] ?? ''
                 }`}
               >
                 {/* 카드 위쪽 사진 → 아래로 갈수록 흰색으로 (글자는 흰 바탕 위) */}
                 {photo && (
-                  <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-60 lg:h-64">
+                  <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-44 lg:h-48">
                     <Image src={photo.src} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" style={{ objectPosition: photo.position }} />
                     <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-white/55 via-55% to-white" />
                   </div>
                 )}
-                <div className={`p-7 md:p-8 lg:p-10 ${photo ? 'pt-36 md:pt-36 lg:pt-40' : ''}`}>
-                  <span aria-hidden="true" className="tabular block text-[3rem] leading-none font-light tracking-[-0.04em] text-metal-3">
+                <div className={`px-7 pb-4 md:px-8 lg:px-10 ${photo ? 'pt-24 md:pt-24 lg:pt-28' : 'pt-7'}`}>
+                  <span aria-hidden="true" className="tabular block text-[2.75rem] leading-none font-light tracking-[-0.04em] text-metal-3">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <h3 className="mt-8 text-h3 font-bold">
+                  <h3 className="mt-5 text-h3 font-bold">
                     <span className="sr-only">원칙 {i + 1}. </span>
                     {p.title}
                   </h3>
                   <p className="mt-3 text-body text-ink-muted">{p.body}</p>
                 </div>
                 {photo && (
-                  <p className="mt-auto px-7 pb-4 text-right text-[0.6875rem] text-ink-muted md:px-8 lg:px-10">
+                  <p className="mt-auto px-7 pb-3 text-right text-[0.6875rem] text-ink-muted md:px-8 lg:px-10">
                     사진: {photo.author} ·{' '}
                     <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                       Unsplash
@@ -411,9 +411,6 @@ function Visit({ content }: { content: SiteContent }) {
             <div className="mt-4">
               <HoursTable />
             </div>
-            <p className="mt-4 text-caption text-ink-muted">
-              공휴일은 휴진합니다.{hours.holidayWeek && ` ${hours.holidayWeek}.`} 명절·임시 휴진은 아래와 공지로 알려 드립니다.
-            </p>
             <UpcomingClosures className="mt-4" />
           </div>
 

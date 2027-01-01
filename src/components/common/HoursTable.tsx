@@ -66,7 +66,7 @@ export default function HoursTable({ compact = false }: { compact?: boolean }) {
                     {h.open} - {h.close}
                     {(holidayWeek || (changed === 'open' && base.closed)) && (
                       <span className="block font-sans text-caption font-semibold text-brand-deep">
-                        {holidayWeek ? '이번 주는 공휴일이 있어 진료' : '이번 주는 진료'}
+                        {holidayWeek ? '공휴일 대체 진료' : '이번 주는 진료'}
                       </span>
                     )}
                   </td>
