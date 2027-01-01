@@ -110,7 +110,7 @@ export const clinic = {
     { src: '/images/space/unit-chair.jpg', alt: '우드 블라인드 앞에 놓인 흰색 유닛체어와 진료 장비', caption: '유닛체어', w: 1536, h: 1024 },
     { src: '/images/space/reception.jpg', alt: '보철과 전문의 이종석치과 사인월이 보이는 접수대', caption: '접수 · 안내', w: 1536, h: 1024 },
     { src: '/images/space/waiting.jpg', alt: '검정 가죽 소파가 둘러 놓인 넓은 대기실', caption: '대기실', w: 1536, h: 1024 },
-    { src: '/images/space/cbct.jpg', alt: '흰색 콘빔CT 촬영 장비', caption: '콘빔CT', w: 1600, h: 1067 },
+    { src: '/images/space/cbct.jpg', alt: '덴티움 bright CT 콘빔CT 촬영 장비', caption: '콘빔CT · 덴티움 bright CT', w: 1600, h: 1067 },
     { src: '/images/space/surgery.jpg', alt: '수술용 조명과 모니터가 있는 수술실', caption: '수술실', w: 1536, h: 1024 },
     { src: '/images/space/xray.jpg', alt: '진료실 벽 모니터에 띄운 파노라마 엑스레이', caption: '엑스레이 판독', w: 1536, h: 1024 },
     { src: '/images/space/hallway.jpg', alt: '반투명 유리 벽이 이어진 밝은 복도', caption: '복도', w: 1536, h: 1024 },
