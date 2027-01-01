@@ -1,6 +1,6 @@
 import { clinic, treatments, type DayHours, type TreatmentSlug } from '@/data/clinic';
 import { treatmentContents } from '@/data/treatments-content';
-import { BANNED_CREDENTIAL, LEGACY, upgrade } from './content-upgrades';
+import { BANNED_CREDENTIAL, LEGACY, V1, upgrade } from './content-upgrades';
 
 /**
  * 원장님이 /admin '문구 수정'에서 고칠 수 있는 내용.
@@ -150,23 +150,23 @@ export const DEFAULT_CONTENT: SiteContent = {
     description: '경기도 남양주시 진접읍 장현천로 28 우경메디플라자 6층 602호',
   },
   doctor: {
-    greeting: `${clinic.openedYear}년 진접에 문을 연 뒤로 원장이 바뀐 적 없이 ${clinic.doctor.name} 원장이 직접 진료하고 있습니다. 상담부터 치료 마무리까지 직접 보고, 필요한 치료만 말씀드립니다.`,
+    greeting: `${clinic.openedYear}년 진접에 문을 연 이후, 원장이 바뀐 적 없이 지금까지 직접 진료하고 있습니다. 상담부터 치료 마무리까지 직접 살피고, 꼭 필요한 치료만 말씀드립니다.`,
     highlights: [...clinic.doctor.highlights],
     career: clinic.doctor.career.map((c) => ({ group: c.group, items: [...c.items] })),
   },
   principles: clinic.principles.map((p) => ({ title: p.title, body: p.body })),
   facts: [
-    { value: `${clinic.openedYear}년부터`, label: '같은 원장이 직접 진료' },
+    { value: `${clinic.openedYear}년 개원`, label: '개원부터 지금까지 한 원장 진료' },
     { value: '1997년부터', label: '원장 임플란트 수술 경력' },
-    { value: '연 약 300개', label: '임플란트 식립 (2026년 기준)' },
-    { value: '10년', label: '임플란트 보증 (정기점검 시)' },
+    { value: '연 300여 개', label: '임플란트 식립 (2026년 기준)' },
+    { value: '10년 보증', label: '임플란트 (정기 검진 시)' },
   ],
   aftercare: [
-    { title: '정기검진', body: '치아 상태에 따라 1~3개월 간격으로 검진합니다. 시기가 되면 문자로 알려 드리고, 검진 때 스케일링도 함께 합니다.' },
-    { title: '임플란트 점검', body: '심은 뒤 1개월 · 3개월 · 6개월, 그 뒤로는 1년마다 점검합니다. 정기점검을 받으시면 10년 동안 보증합니다.' },
-    { title: '수술 뒤 연락', body: '발치·임플란트 수술 다음 날 상태를 여쭙는 연락을 드립니다. 진료시간 밖에는 수술 때 따로 알려 드린 연락처로 연락해 주세요.' },
-    { title: '응급일 때', body: '정말 응급인 경우에는 고려대학교 의료원으로 의뢰합니다.' },
-    { title: '서류 · 결제', body: '실손보험 청구 서류는 진료 당일 바로 발급해 드립니다. 카드 무이자 할부도 가능합니다.' },
+    { title: '정기 검진', body: '구강 상태에 따라 1~3개월 간격으로 검진하며, 검진 시기에 맞춰 문자로 안내드립니다. 검진 때 스케일링도 함께 진행합니다.' },
+    { title: '임플란트 검진', body: '식립 후 1개월 · 3개월 · 6개월, 이후 1년마다 검진합니다. 정기 검진을 받으시면 10년간 보증해 드립니다.' },
+    { title: '수술 후 연락', body: '발치·임플란트 수술 다음 날 직접 연락드려 경과를 확인합니다. 진료시간 외에는 수술 당일 안내해 드린 연락처로 연락해 주세요.' },
+    { title: '응급 상황', body: '응급 처치가 필요한 경우 고려대학교 의료원으로 의뢰합니다.' },
+    { title: '서류 · 결제', body: '실손보험 청구 서류는 진료 당일 바로 발급해 드리며, 카드 무이자 할부도 가능합니다.' },
   ],
   treatments: Object.fromEntries(
     treatments.map((t) => {
@@ -311,8 +311,10 @@ export function sanitizeContent(raw: unknown): SiteContent {
       const t = (o.treatments?.[slug] ?? {}) as Record<string, unknown>;
       const def = d.treatments[slug];
       // 손대지 않은 예전 기본 문구는 새 기본 문구로 (content-upgrades.ts)
-      const old = slug === 'implant' ? LEGACY.implant : null;
-      const up = <T,>(v: T, key: keyof typeof LEGACY.implant, next: T): T => (old ? upgrade(v, old[key], next) : v);
+      const v0 = slug === 'implant' ? (LEGACY.implant as Record<string, unknown>) : {};
+      const v1 = ((V1.treatments as Record<string, Record<string, unknown>>)[slug] ?? {}) as Record<string, unknown>;
+      const up = <T,>(v: T, key: string, next: T): T =>
+        upgrade(v, [v0[key], v1[key]].filter((x) => x !== undefined), next, { many: true });
       return [
         slug,
         {
@@ -323,7 +325,7 @@ export function sanitizeContent(raw: unknown): SiteContent {
           steps: up(pairList(t.steps, LIMITS.stepTitle, LIMITS.stepBody, LIMITS.steps) ?? def.steps, 'steps', def.steps),
           notes: up(strList(t.notes, LIMITS.note, LIMITS.notes, { allowEmpty: true }) ?? def.notes, 'notes', def.notes),
           faq: up(pairList(t.faq, LIMITS.faqQ, LIMITS.faqA, LIMITS.faqs, { allowEmpty: true }) ?? def.faq, 'faq', def.faq),
-          care: pairList(t.care, LIMITS.careTitle, LIMITS.careBody, LIMITS.cares, { allowEmpty: true }) ?? def.care,
+          care: up(pairList(t.care, LIMITS.careTitle, LIMITS.careBody, LIMITS.cares, { allowEmpty: true }) ?? def.care, 'care', def.care),
         },
       ];
     }),
@@ -342,7 +344,7 @@ export function sanitizeContent(raw: unknown): SiteContent {
       description: str(o.share?.description, LIMITS.shareDescription) ?? d.share.description,
     },
     doctor: {
-      greeting: upgrade(str(o.doctor?.greeting, LIMITS.greeting) ?? d.doctor.greeting, LEGACY.greeting, d.doctor.greeting),
+      greeting: upgrade(str(o.doctor?.greeting, LIMITS.greeting) ?? d.doctor.greeting, [LEGACY.greeting, V1.greeting], d.doctor.greeting, { many: true }),
       highlights: upgrade(
         strList(o.doctor?.highlights, LIMITS.highlight, LIMITS.highlights) ?? d.doctor.highlights,
         LEGACY.highlights,
@@ -351,9 +353,13 @@ export function sanitizeContent(raw: unknown): SiteContent {
       career: career && career.length ? career : d.doctor.career,
     },
     // 진료 원칙은 화면 배치(지그재그 3칸) 때문에 꼭 3개
-    principles: upgrade(principles && principles.length === 3 ? principles : d.principles, LEGACY.principles, d.principles),
-    facts: factsOf(o.facts) ?? d.facts,
-    aftercare: pairList(o.aftercare, LIMITS.aftercareTitle, LIMITS.aftercareBody, LIMITS.aftercares, { allowEmpty: true }) ?? d.aftercare,
+    principles: upgrade(principles && principles.length === 3 ? principles : d.principles, [LEGACY.principles, V1.principles], d.principles, { many: true }),
+    facts: upgrade(factsOf(o.facts) ?? d.facts, V1.facts, d.facts),
+    aftercare: upgrade(
+      pairList(o.aftercare, LIMITS.aftercareTitle, LIMITS.aftercareBody, LIMITS.aftercares, { allowEmpty: true }) ?? d.aftercare,
+      V1.aftercare,
+      d.aftercare,
+    ),
     treatments: treatmentText,
   };
 }

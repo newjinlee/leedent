@@ -7,6 +7,8 @@ import Icon from '@/components/common/Icon';
 import { clinic, treatments } from '@/data/clinic';
 import { treatmentContents } from '@/data/treatments-content';
 import { summarizeHours } from '@/lib/site-content';
+import ImplantVisits from '@/components/treatments/ImplantVisits';
+import CheckupTimeline from '@/components/treatments/CheckupTimeline';
 import { getSiteContent } from '@/lib/site-content-server';
 
 type Params = { slug: string };
@@ -93,6 +95,11 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
           <h2 id="steps" className="text-h2">
             치료 과정
           </h2>
+          {meta.slug === 'implant' && (
+            <div className="mt-8">
+              <ImplantVisits />
+            </div>
+          )}
           <ol className="mt-8 grid gap-4 md:grid-cols-2">
             {content.steps.map((s, i) => (
               <li key={i} className="rounded-2xl border border-line bg-paper p-6 md:p-8">
@@ -142,6 +149,11 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
             <h2 id="care" className="text-h2">
               보증과 점검
             </h2>
+            {meta.slug === 'implant' && (
+              <div className="mt-8">
+                <CheckupTimeline />
+              </div>
+            )}
             <ul className={`mt-8 grid gap-4 ${content.care.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
               {content.care.map((c, i) => (
                 <li key={i} className="rounded-2xl border border-line bg-surface p-6 md:p-7">

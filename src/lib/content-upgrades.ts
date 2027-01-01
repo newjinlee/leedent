@@ -1,4 +1,5 @@
 import type { Pair } from './site-content';
+import V1 from './content-v1.json';
 
 /**
  * 예전 기본 문구 (2027-01-01 GEO 업데이트 전).
@@ -61,9 +62,16 @@ export const LEGACY = {
  */
 export const BANNED_CREDENTIAL = /인정의/;
 
+/**
+ * 2027-01-01 첫 GEO 업데이트 때의 기본 문구 (문체를 다듬기 전). content-v1.json 에 그대로 저장해 뒀어요.
+ * 이 버전을 배포한 뒤 원장님이 저장했더라도, 손대지 않은 칸은 지금 문구로 바뀌어요.
+ */
+export { V1 };
+
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** 저장된 값이 예전 기본 문구 그대로면 새 기본 문구로 */
-export function upgrade<T>(saved: T, legacy: unknown, next: T): T {
-  return same(saved, legacy) ? next : saved;
+/** 저장된 값이 예전 기본 문구(여러 버전 중 하나) 그대로면 새 기본 문구로 */
+export function upgrade<T>(saved: T, legacy: unknown | unknown[], next: T, { many = false } = {}): T {
+  const list = many ? (legacy as unknown[]) : [legacy];
+  return list.some((l) => same(saved, l)) ? next : saved;
 }
