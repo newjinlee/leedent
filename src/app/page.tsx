@@ -18,6 +18,7 @@ import ConcernTabs from '@/components/home/ConcernTabs';
 import KakaoMap from '@/components/location/KakaoMap';
 import { clinic, treatments } from '@/data/clinic';
 import { principlePhotos } from '@/data/principle-photos';
+import { treatmentPhotos } from '@/data/treatment-photos';
 import lobbySign from '../../public/images/lobby-sign.jpg';
 import doctorFullPhoto from '../../public/images/doctor-full.jpg';
 import { summarizeHours, type SiteContent } from '@/lib/site-content';
@@ -307,23 +308,35 @@ function Treatments({ content }: { content: SiteContent }) {
           </Button>
         </div>
         <ul className="mt-12 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
-          {treatments.map((t) => (
-            <li key={t.slug}>
-              <Link
-                href={`/treatments/${t.slug}`}
-                className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-5 transition-colors duration-200 hover:border-ink md:min-h-48 md:p-7"
-              >
-                <TreatmentIcon slug={t.slug} size={44} className="text-brand" />
-                <span className="mt-5 block">
-                  <span className="flex items-center justify-between gap-2 text-h3 font-bold">
-                    {t.label}
-                    <Icon name="arrow-right" size={20} className="shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-1" />
+          {treatments.map((t) => {
+            const photo = treatmentPhotos[t.slug];
+            return (
+              <li key={t.slug}>
+                <Link
+                  href={`/treatments/${t.slug}`}
+                  className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5 transition-colors duration-200 hover:border-ink md:min-h-48 md:p-7"
+                >
+                  {/* 진료과목 상세 페이지와 같은 사진: 오른쪽은 선명하게, 왼쪽으로 갈수록 흰색 (출처는 상세 페이지에 표기) */}
+                  <span aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 w-[55%] md:w-[70%]">
+                    <Image src={photo.src} alt="" fill sizes="(min-width: 1024px) 24vw, 35vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
                   </span>
-                  <span className="mt-1 block text-[0.9375rem] text-ink-muted">{content.treatments[t.slug].description}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+                  <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-surface from-40% via-surface/80 via-65% to-transparent md:from-30% md:via-55%" />
+                  <TreatmentIcon slug={t.slug} size={44} className="text-brand" />
+                  <span className="mt-5 block">
+                    <span className="flex items-center justify-between gap-2 text-h3 font-bold">
+                      {t.label}
+                      <Icon
+                        name="arrow-right"
+                        size={22}
+                        className="shrink-0 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)] transition-transform duration-200 group-hover:translate-x-1"
+                      />
+                    </span>
+                    <span className="mt-1 block text-[0.9375rem] text-ink-muted">{content.treatments[t.slug].description}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </section>
