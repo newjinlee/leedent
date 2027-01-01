@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import type { TreatmentPhoto } from '@/data/treatment-photos';
 
-/** 진료과목 실물 사진 + 사진 아래 작은 글씨 출처 (지은이 · 허락 조건 · 위키미디어 공용) */
+/** 진료과목 실물 사진 + 사진 아래 작은 글씨 출처 (작가 · 라이선스 · 출처 사이트) */
 export default function TreatmentFigure({ photo }: { photo: TreatmentPhoto }) {
   return (
     <figure>
@@ -25,7 +25,7 @@ export default function TreatmentFigure({ photo }: { photo: TreatmentPhoto }) {
           </a>{' '}
           ·{' '}
           <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-            위키미디어 공용
+            {photo.sourceName}
           </a>
         </span>
       </figcaption>
