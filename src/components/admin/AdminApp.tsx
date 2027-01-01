@@ -14,6 +14,7 @@ import EasyCalendar from './EasyCalendar';
 import PhotoManager from './PhotoManager';
 import PopupFields, { defaultPopup, popupValid, type PopupValue } from './PopupFields';
 import ScheduleSettings from './ScheduleSettings';
+import MonthNoticeSettings from './MonthNoticeSettings';
 import { loadSite } from './site-doc';
 
 const input = inputCls;
@@ -222,6 +223,7 @@ function ClosuresPanel({ user }: { user: User }) {
           </p>
         )}
         <ClosureList items={items} onDeleted={changed} focus={focus} />
+        <MonthNoticeSettings user={user} site={site} closures={items ?? []} onSaved={setSite} />
         <details className="mt-8 rounded-[1.75rem] border border-line bg-surface px-4 sm:px-6 md:px-8 lg:mt-6 lg:px-6 [&[open]]:pb-2">
           <summary className="min-h-16 cursor-pointer py-5 text-[1.125rem] font-bold">진료시간 · 매주 쉬는 요일 바꾸기</summary>
           <ScheduleSettings user={user} site={site} onSaved={setSite} />

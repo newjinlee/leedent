@@ -63,7 +63,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f7f1eb',
+  themeColor: '#ffffff',
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -73,6 +73,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const clientContent: ClientContent = {
     hours: content.hours,
     schedule: content.schedule,
+    monthNotice: content.monthNotice,
     descriptions: Object.fromEntries(
       Object.entries(content.treatments).map(([slug, t]) => [slug, t.description]),
     ) as Record<TreatmentSlug, string>,

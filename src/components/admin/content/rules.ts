@@ -73,6 +73,7 @@ export function clean(d: SiteContent): SiteContent {
         : { ...h, note: '', ...(h.lunchStart && h.lunchEnd ? {} : { lunchStart: '', lunchEnd: '' }) },
     ),
     schedule: d.schedule,
+    monthNotice: d.monthNotice,
     hero: {
       title: d.hero.title
         .split('\n')

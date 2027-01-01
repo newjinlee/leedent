@@ -6,12 +6,14 @@ import { popupRange, popupText, type Closure } from '@/lib/closures';
 import { monthsBetween } from '@/lib/closure-calendar';
 import { kstDate } from '@/lib/dates';
 import { useClosures } from '@/components/common/ClosuresProvider';
+import { useSiteContent } from '@/components/common/SiteContentProvider';
+import { buildMonthNotice, monthNoticeActive, type NoticeSection } from '@/lib/month-notice';
 import MonthCalendar, { CalendarLegend } from '@/components/common/MonthCalendar';
 
 const HIDE_KEY = (id: string) => `leedent-notice-hide-${id}`;
 
 /** 팝업 한 건. 휴진 공지면 calendar 에 휴진 기간이 들어 있어 그 달 달력을 같이 보여줘요 */
-export type PopupNotice = Notice & { calendar?: { start: string; end: string } };
+export type PopupNotice = Notice & { calendar?: { start: string; end: string }; sections?: NoticeSection[] };
 
 /** 임시 휴진 → 팝업 공지: 원장님이 정한 팝업 기간 (기본: 휴진 14일 전 ~ 마지막 날) */
 export function closureNotice(c: Closure): PopupNotice | null {
@@ -20,10 +22,11 @@ export function closureNotice(c: Closure): PopupNotice | null {
   return { id: `closure-${c.id}`, ...popupText(c), startDate: range.start, endDate: range.end, calendar: { start: c.start, end: c.end } };
 }
 
-function findActiveNotice(closures: readonly Closure[]): PopupNotice | null {
+function findActiveNotice(closures: readonly Closure[], month: PopupNotice | null): PopupNotice | null {
   const today = kstDate();
   const fromClosures = closures.flatMap((c) => closureNotice(c) ?? []).sort((a, b) => a.endDate.localeCompare(b.endDate));
-  for (const n of [...fromClosures, ...notices] as PopupNotice[]) {
+  // 이번 달 진료 안내가 켜져 있으면 먼저 (이번 달 휴진·다음 달 휴진 공지까지 안에 담겨 있어요)
+  for (const n of [...(month ? [month] : []), ...fromClosures, ...notices] as PopupNotice[]) {
     if (n.startDate > today || n.endDate < today) continue;
     try {
       if (localStorage.getItem(HIDE_KEY(n.id)) === today) continue;
@@ -39,12 +42,17 @@ function findActiveNotice(closures: readonly Closure[]): PopupNotice | null {
 export default function NoticePopup() {
   const [notice, setNotice] = useState<PopupNotice | null>(null);
   const closures = useClosures();
+  const site = useSiteContent();
 
   useEffect(() => {
-    if (!notices.length && !closures.length) return;
-    const t = window.setTimeout(() => setNotice(findActiveNotice(closures)), 400);
+    const today = kstDate();
+    const month = monthNoticeActive(site.monthNotice, today)
+      ? buildMonthNotice({ today, notice: site.monthNotice, closures, hours: site.hours, rows: site.rows, schedule: site.schedule })
+      : null;
+    if (!month && !notices.length && !closures.length) return;
+    const t = window.setTimeout(() => setNotice(findActiveNotice(closures, month)), 400);
     return () => window.clearTimeout(t);
-  }, [closures]);
+  }, [closures, site]);
 
   if (!notice) return null;
 
@@ -110,7 +118,22 @@ export function NoticeDialog({
         <h2 id="notice-title" className="mt-1 text-h3">
           {notice.title}
         </h2>
-        <p className="mt-3 whitespace-pre-line text-body text-ink">{notice.body}</p>
+        {notice.body && <p className="mt-3 whitespace-pre-line text-body text-ink">{notice.body}</p>}
+
+        {notice.sections && (
+          <dl className="mt-5 space-y-4">
+            {notice.sections.map((s) => (
+              <div key={s.heading} className={s.strong ? 'border-l-2 border-l-brand pl-3' : 'pl-3.5'}>
+                <dt className={`text-[0.9375rem] font-bold ${s.strong ? 'text-brand' : 'text-ink-muted'}`}>{s.heading}</dt>
+                {s.lines.map((l) => (
+                  <dd key={l} className="tabular mt-0.5 text-[1rem] leading-relaxed">
+                    {l}
+                  </dd>
+                ))}
+              </div>
+            ))}
+          </dl>
+        )}
 
         {months.length > 0 && (
           <div className="mt-5 space-y-5 rounded-2xl border border-line p-3 sm:p-4">

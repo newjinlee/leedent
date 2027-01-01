@@ -97,7 +97,7 @@ export default function ContentEditor({ user }: { user: User }) {
       } catch {
         /* 깨진 데이터면 지금 값 */
       }
-      const content = { ...cleaned, hours: base.hours, schedule: base.schedule };
+      const content = { ...cleaned, hours: base.hours, schedule: base.schedule, monthNotice: base.monthNotice };
       await setDoc(doc(firebase().db, 'content', 'site'), {
         json: JSON.stringify(content),
         updatedAt: serverTimestamp(),

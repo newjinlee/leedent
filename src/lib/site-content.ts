@@ -55,9 +55,22 @@ export type ScheduleRules = {
   overrides: Record<string, 'open' | 'closed'>;
 };
 
+/**
+ * 이번 달 진료 안내 팝업 (원장님이 /admin '진료시간 · 휴진' 탭에서 켜요)
+ * - off: 안 띄움 / month: 정한 달(month)에만 / always: 매달 그 달 안내를 계속
+ * - message: 팝업 맨 위에 보일 원장님 한마디 (비워도 돼요)
+ */
+export type MonthNotice = {
+  mode: 'off' | 'month' | 'always';
+  /** mode 가 month 일 때 'YYYY-MM' */
+  month: string;
+  message: string;
+};
+
 export type SiteContent = {
   hours: HoursDay[];
   schedule: ScheduleRules;
+  monthNotice: MonthNotice;
   hero: { title: string; lead: string };
   slogan: string;
   share: { title: string; description: string };
@@ -119,6 +132,7 @@ export const LIMITS = {
   aftercareBody: 160,
   aftercares: 6,
   dayNote: 12,
+  monthNoticeMessage: 120,
   overrides: 400,
 } as const;
 
@@ -145,6 +159,7 @@ export const DEFAULT_SCHEDULE: ScheduleRules = { holidayWeekOpen: true, override
 export const DEFAULT_CONTENT: SiteContent = {
   hours: defaultHours(),
   schedule: DEFAULT_SCHEDULE,
+  monthNotice: { mode: 'off', month: '', message: '' },
   hero: {
     title: '가족에게 권하지 않을 치료는\n환자분들에게 권하지 않습니다',
     lead: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다.`,
@@ -295,6 +310,15 @@ function factsOf(v: unknown): Fact[] | null {
 }
 
 /** 저장된 JSON(무엇이든) → 화면에 써도 안전한 SiteContent */
+function monthNoticeOf(v: unknown): MonthNotice {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const mode = o.mode === 'month' || o.mode === 'always' ? o.mode : 'off';
+  const month = typeof o.month === 'string' && /^\d{4}-\d{2}$/.test(o.month) ? o.month : '';
+  const message = str(o.message, LIMITS.monthNoticeMessage, { allowEmpty: true }) ?? '';
+  // '이번 달만'인데 달이 없으면 안 띄워요
+  return { mode: mode === 'month' && !month ? 'off' : mode, month, message };
+}
+
 export function sanitizeContent(raw: unknown): SiteContent {
   const d = DEFAULT_CONTENT;
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -341,6 +365,7 @@ export function sanitizeContent(raw: unknown): SiteContent {
   return {
     hours: hoursOf(o.hours),
     schedule: scheduleOf(o.schedule),
+    monthNotice: monthNoticeOf(o.monthNotice),
     hero: {
       title: heroTitleOf(o.hero?.title) ?? d.hero.title,
       lead: str(o.hero?.lead, LIMITS.heroLead) ?? d.hero.lead,
