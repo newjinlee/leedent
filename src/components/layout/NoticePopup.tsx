@@ -118,7 +118,18 @@ export function NoticeDialog({
         <h2 id="notice-title" className="mt-1 text-h3">
           {notice.title}
         </h2>
-        {notice.body && <p className="mt-3 whitespace-pre-line text-body text-ink">{notice.body}</p>}
+
+        {/* 달력 먼저: 제목 바로 아래 */}
+        {months.length > 0 && (
+          <div className="mt-4 space-y-5 rounded-2xl border border-line p-3 sm:p-4">
+            {months.map((ym) => (
+              <MonthCalendar key={ym} ym={ym} closures={closures} today={today} />
+            ))}
+            <CalendarLegend />
+          </div>
+        )}
+
+        {notice.body && <p className="mt-5 whitespace-pre-line text-body text-ink">{notice.body}</p>}
 
         {notice.sections && (
           <dl className="mt-5 space-y-4">
@@ -135,14 +146,6 @@ export function NoticeDialog({
           </dl>
         )}
 
-        {months.length > 0 && (
-          <div className="mt-5 space-y-5 rounded-2xl border border-line p-3 sm:p-4">
-            {months.map((ym) => (
-              <MonthCalendar key={ym} ym={ym} closures={closures} today={today} />
-            ))}
-            <CalendarLegend />
-          </div>
-        )}
       </div>
       <div className="pb-safe sticky bottom-0 grid grid-cols-2 border-t border-line bg-surface">
         <button
