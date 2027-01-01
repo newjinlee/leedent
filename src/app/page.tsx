@@ -468,20 +468,19 @@ function ClosingCta() {
   return (
     <section aria-labelledby="closing-title" className="border-t border-line bg-paper">
       <Container className="py-16 md:py-20">
-        <div className="rounded-[1.75rem] border border-line bg-surface px-6 py-10 text-center md:px-12 md:py-14">
-          <h2 id="closing-title" className="text-h2">
-            치료가 필요한지부터 함께 확인합니다
-          </h2>
-          <p className="mx-auto mt-4 max-w-[34rem] text-body text-ink-muted">
-            예약은 전화로 받습니다. 진료 중에는 통화가 조금 늦어질 수 있습니다.
-          </p>
-          <div className="mt-8 flex flex-col items-center gap-4">
-            <Button href={clinic.phoneHref} className="tabular w-full max-w-[22rem] text-[1.125rem]">
-              <Icon name="phone" size={22} />
-              {clinic.phone}
-            </Button>
-            <TodayStatus />
+        {/* 진료과목·원장 소개 페이지의 전화 예약 카드와 같은 모양: 왼쪽 글 + 오늘 상태, 오른쪽 전화 버튼 */}
+        <div className="flex flex-col gap-7 rounded-[1.75rem] border border-line bg-surface p-6 md:flex-row md:items-center md:justify-between md:gap-10 md:p-10 lg:px-12">
+          <div>
+            <h2 id="closing-title" className="text-h2">
+              치료가 필요한지부터 함께 확인합니다
+            </h2>
+            <p className="mt-3 text-body text-ink-muted">예약은 전화로 받습니다. 진료 중에는 통화가 조금 늦어질 수 있습니다.</p>
+            <TodayStatus tone="bare" className="mt-4" />
           </div>
+          <Button href={clinic.phoneHref} className="tabular w-full shrink-0 text-[1.125rem] md:w-auto md:min-w-[17rem]">
+            <Icon name="phone" size={22} />
+            {clinic.phone} 전화 예약
+          </Button>
         </div>
       </Container>
     </section>
