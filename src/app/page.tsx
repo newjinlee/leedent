@@ -103,22 +103,22 @@ function Hero({ content }: { content: SiteContent }) {
         </Container>
 
         {/* 정보 띠: 모바일은 하단 고정 바와 겹치는 전화·길찾기를 빼고 상태·시간만 */}
-        <div className="relative bg-brand text-paper">
-          <ul className="mx-auto grid max-w-[1200px] divide-paper/15 px-5 sm:grid-cols-2 sm:divide-x md:px-8 lg:grid-cols-4 lg:px-10">
+        <div className="relative border-t border-line bg-surface text-ink">
+          <ul className="mx-auto grid max-w-[1200px] divide-line px-5 sm:grid-cols-2 sm:divide-x md:px-8 lg:grid-cols-4 lg:px-10">
             <li className="hidden items-center gap-3 py-5 lg:flex lg:pr-6">
-              <Icon name="phone" size={22} className="shrink-0 text-paper/70" />
+              <Icon name="phone" size={22} className="shrink-0 text-ink-muted" />
               <span>
-                <span className="block text-caption text-paper/70">예약 · 상담</span>
+                <span className="block text-caption text-ink-muted">예약 · 상담</span>
                 <a href={clinic.phoneHref} className="tabular text-info underline-offset-4 hover:underline">
                   {clinic.phone}
                 </a>
               </span>
             </li>
             <li className="flex items-center py-4 sm:pr-6 lg:px-6 lg:py-5">
-              <TodayStatus tone="dark" />
+              <TodayStatus />
             </li>
-            <li className="flex items-center gap-3 border-t border-paper/15 py-4 sm:border-t-0 sm:pl-6 lg:px-6 lg:py-5">
-              <Icon name="clock" size={22} className="shrink-0 text-paper/70" />
+            <li className="flex items-center gap-3 border-t border-line py-4 sm:border-t-0 sm:pl-6 lg:px-6 lg:py-5">
+              <Icon name="clock" size={22} className="shrink-0 text-ink-muted" />
               <span className="tabular text-[0.9375rem] leading-snug">
                 {hours.weekday}
                 <span className="block">
@@ -135,7 +135,7 @@ function Hero({ content }: { content: SiteContent }) {
                 className="flex w-full items-center justify-between gap-3 py-5 font-semibold underline-offset-4 hover:underline"
               >
                 <span className="flex items-center gap-3">
-                  <Icon name="map" size={22} className="text-paper/70" />
+                  <Icon name="map" size={22} className="text-ink-muted" />
                   길찾기 (카카오맵)
                 </span>
                 <Icon name="arrow-right" size={20} />
@@ -221,15 +221,11 @@ function Concerns() {
   );
 }
 
-/* ───────── 03 진료 원칙: 그래파이트 위 유리 카드 + 흐르는 외곽선 글자 ───────── */
+/* ───────── 03 진료 원칙: 흰 바탕 위 카드 + 흐르는 외곽선 글자 ───────── */
 function Principles({ content }: { content: SiteContent }) {
   const band = 'PROSTHODONTICS · SINCE 2002 · 보철과 전문의 · ';
   return (
-    <section aria-labelledby="principles-title" className="section-y relative overflow-hidden bg-brand text-paper">
-      {/* 유리 카드 뒤에 비치는 은빛 빛 */}
-      <span aria-hidden="true" className="animate-drift pointer-events-none absolute top-1/4 -left-40 size-[34rem] rounded-full bg-metal opacity-[0.26] blur-3xl" />
-      <span aria-hidden="true" className="animate-drift pointer-events-none absolute -right-32 bottom-[-6rem] size-[30rem] rounded-full bg-metal opacity-[0.2] blur-3xl [animation-delay:-9s]" />
-      <span aria-hidden="true" className="pointer-events-none absolute top-[55%] left-1/2 hidden size-[18rem] -translate-x-1/2 rounded-full bg-metal-2 opacity-[0.12] blur-3xl md:block" />
+    <section aria-labelledby="principles-title" className="section-y relative overflow-hidden border-y border-line bg-paper">
       {/* 큰 외곽선 글자 (장식, 60초에 한 바퀴, 움직임 줄이기 설정이면 멈춤) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[58%] -translate-y-1/2 overflow-hidden select-none">
         <div className="animate-marquee flex w-max text-[5.5rem] leading-none font-extrabold tracking-[-0.02em] whitespace-nowrap text-outline opacity-60 md:text-[8rem] lg:text-[10.5rem]">
@@ -243,7 +239,6 @@ function Principles({ content }: { content: SiteContent }) {
           index="03"
           label="진료 원칙"
           id="principles-title"
-          tone="dark"
           title="이렇게 진료합니다"
           description="화려한 약속 대신, 2002년 개원 때부터 지켜 온 방식을 그대로 적었습니다."
         />
@@ -251,21 +246,18 @@ function Principles({ content }: { content: SiteContent }) {
           {content.principles.map((p, i) => (
             <li
               key={p.title}
-              className={`glass-dark group overflow-hidden rounded-[1.5rem] p-7 transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-white/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:p-8 lg:p-10 ${
+              className={`group relative isolate overflow-hidden border border-line bg-surface rounded-[1.5rem] p-7 transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ink/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:p-8 lg:p-10 ${
                 ['', 'md:mt-16', 'md:mt-32'][i] ?? ''
               }`}
             >
-              {/* 유리 위쪽에 맺힌 은빛 빛줄기 */}
-              <span aria-hidden="true" className="absolute inset-x-8 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-              <span aria-hidden="true" className="absolute -top-24 -right-24 -z-10 size-48 rounded-full bg-white/[0.07] blur-2xl transition-colors duration-300 group-hover:bg-white/[0.12]" />
-              <span aria-hidden="true" className="tabular block text-[3rem] leading-none font-light tracking-[-0.04em] text-metal">
+              <span aria-hidden="true" className="tabular block text-[3rem] leading-none font-light tracking-[-0.04em] text-metal-3">
                 {String(i + 1).padStart(2, '0')}
               </span>
               <h3 className="mt-8 text-h3 font-bold">
                 <span className="sr-only">원칙 {i + 1}. </span>
                 {p.title}
               </h3>
-              <p className="mt-3 text-body text-paper/80">{p.body}</p>
+              <p className="mt-3 text-body text-ink-muted">{p.body}</p>
             </li>
           ))}
         </ol>
@@ -444,12 +436,12 @@ function Visit({ content }: { content: SiteContent }) {
   );
 }
 
-/* ───────── 마무리 CTA (실버) ───────── */
+/* ───────── 마무리 CTA ───────── */
 function ClosingCta() {
   return (
-    <section aria-labelledby="closing-title" className="bg-metal">
+    <section aria-labelledby="closing-title" className="border-t border-line bg-paper">
       <Container className="py-16 md:py-20">
-        <div className="glass rounded-[1.75rem] border border-white/70 px-6 py-10 text-center md:px-12 md:py-14">
+        <div className="rounded-[1.75rem] border border-line bg-surface px-6 py-10 text-center md:px-12 md:py-14">
           <h2 id="closing-title" className="text-h2">
             치료가 필요한지부터 함께 확인합니다
           </h2>

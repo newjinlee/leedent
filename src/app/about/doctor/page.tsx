@@ -77,15 +77,18 @@ export default async function DoctorPage() {
         </Container>
       </section>
 
-      <section aria-labelledby="doctor-cta" className="bg-brand text-paper">
-        <Container className="flex flex-col items-start gap-6 py-14 md:py-16">
-          <h2 id="doctor-cta" className="text-h2">
-            원장이 직접 상담을 진행합니다
-          </h2>
-          <Button href={clinic.phoneHref} variant="inverse" className="tabular">
-            <Icon name="phone" size={20} />
-            {clinic.phone} 전화 예약
-          </Button>
+      {/* 전화 예약 — 본문 안의 카드로 (꽉 찬 남색 띠는 푸터와 붙어 푸터가 두 개처럼 보여요) */}
+      <section aria-labelledby="doctor-cta">
+        <Container className="py-12 md:py-14">
+          <div className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6 md:flex-row md:items-center md:justify-between md:p-10">
+            <h2 id="doctor-cta" className="text-h2">
+              원장이 직접 상담을 진행합니다
+            </h2>
+            <Button href={clinic.phoneHref} className="tabular shrink-0">
+              <Icon name="phone" size={20} />
+              {clinic.phone} 전화 예약
+            </Button>
+          </div>
         </Container>
       </section>
     </>

@@ -236,12 +236,11 @@ function DoctorPage({ d, set }: Props) {
 /* ───────── 진료 원칙 (첫 화면 03) ───────── */
 function PrinciplesPage({ d, set }: Props) {
   return (
-    <section className={`relative overflow-hidden bg-brand text-paper ${pad}`}>
-      <span aria-hidden="true" className="pointer-events-none absolute top-1/4 -left-40 size-[30rem] rounded-full bg-metal opacity-[0.22] blur-3xl" />
+    <section className={`relative overflow-hidden border-y border-line bg-paper ${pad}`}>
       <div className="relative">
-        <p className="text-eyebrow text-paper/70">03 · 진료 원칙</p>
+        <p className="text-eyebrow text-brand-deep">03 · 진료 원칙</p>
         <p className="mt-3 text-h2">이렇게 진료합니다</p>
-        <p className="mt-3 text-body text-paper/75">화려한 약속 대신, 2002년 개원 때부터 지켜 온 방식을 그대로 적었습니다.</p>
+        <p className="mt-3 text-body text-ink-muted">화려한 약속 대신, 2002년 개원 때부터 지켜 온 방식을 그대로 적었습니다.</p>
         <div className="mt-10 grid gap-4 @3xl:grid-cols-3">
           <EditablePairs
             value={d.principles}
@@ -252,17 +251,17 @@ function PrinciplesPage({ d, set }: Props) {
             maxItems={3}
             fixed
             render={(title, body, i) => (
-              <div key={i} className={`glass-dark rounded-[1.5rem] p-6 ${['', '@3xl:mt-10', '@3xl:mt-20'][i] ?? ''}`}>
-                <span aria-hidden="true" className="tabular block text-[2.75rem] leading-none font-light tracking-[-0.04em] text-metal">
+              <div key={i} className={`rounded-[1.5rem] border border-line bg-surface p-6 ${['', '@3xl:mt-10', '@3xl:mt-20'][i] ?? ''}`}>
+                <span aria-hidden="true" className="tabular block text-[2.75rem] leading-none font-light tracking-[-0.04em] text-metal-3">
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <div className="mt-6 text-h3 font-bold">{title}</div>
-                <div className="mt-3 text-body text-paper/80">{body}</div>
+                <div className="mt-3 text-body text-ink-muted">{body}</div>
               </div>
             )}
           />
         </div>
-        <p className="mt-6 text-[0.8125rem] text-paper/70">원칙은 3가지로 정해져 있어요 (화면 배치 때문에).</p>
+        <p className="mt-6 text-[0.8125rem] text-ink-muted">원칙은 3가지로 정해져 있어요 (화면 배치 때문에).</p>
       </div>
     </section>
   );
