@@ -69,37 +69,42 @@ export default function ProsthodontistNote({ headingLevel = 2 }: { headingLevel?
  */
 export function ProsthodontistSummary() {
   return (
-    <div className="rounded-2xl border border-line p-5 md:p-6">
-      <p className="text-[1.0625rem] font-bold">치과보철과 전문의란?</p>
-      <p className="mt-2 text-[1rem] leading-relaxed text-ink-muted">
-        치아를 잃었거나 크게 상했을 때 씹는 기능과 모양을 되살리는 치료, 보철을 전문으로 수련한 치과의사입니다.
-      </p>
-      <ol aria-label="전문의 수련 과정" className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.9375rem] font-semibold">
-        {PATH.map((p, i) => (
-          <li key={p.title} className="flex items-center gap-2">
-            <span className={i === 2 ? 'text-brand' : ''}>{i === 2 ? '레지던트 3년 (치과보철과)' : p.title}</span>
-            {i < PATH.length - 1 && (
-              <span aria-hidden="true" className="text-ink-muted">
-                →
+    <div className="grid gap-6 rounded-2xl border border-line p-6 md:p-8 lg:grid-cols-[1.15fr_1fr_1fr] lg:gap-10">
+      <div>
+        <p className="text-h3 font-bold">치과보철과 전문의란?</p>
+        <p className="mt-2 text-[1rem] leading-relaxed text-ink-muted">
+          치아를 잃었거나 크게 상했을 때 씹는 기능과 모양을 되살리는 치료, 보철을 전문으로 수련한 치과의사입니다.
+        </p>
+        <Link
+          href="/treatments/prosthodontics#prosthodontist"
+          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
+        >
+          보철 진료 자세히 보기 <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+      <div>
+        <p className="text-[0.9375rem] font-bold">수련 과정</p>
+        <ol aria-label="전문의 수련 과정" className="mt-3 space-y-2">
+          {PATH.map((p, i) => (
+            <li key={p.title} className="flex items-baseline gap-3 text-[0.9375rem]">
+              <span aria-hidden="true" className="tabular w-5 shrink-0 text-[0.8125rem] font-semibold text-ink-muted">
+                {String(i + 1).padStart(2, '0')}
               </span>
-            )}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-5 text-[0.9375rem] font-bold">보철 진료에서 함께 살피는 것</p>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
-        {FOCUS.map((f) => (
-          <li key={f} className="rounded-full border border-line px-3 py-1 text-[0.875rem]">
-            {f}
-          </li>
-        ))}
-      </ul>
-      <Link
-        href="/treatments/prosthodontics#prosthodontist"
-        className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
-      >
-        보철 진료 자세히 보기 <span aria-hidden="true">→</span>
-      </Link>
+              <span className={`font-semibold ${i === 2 ? 'text-brand' : ''}`}>{i === 2 ? '레지던트 3년 (치과보철과)' : p.title}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div>
+        <p className="text-[0.9375rem] font-bold">보철 진료에서 함께 살피는 것</p>
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {FOCUS.map((f) => (
+            <li key={f} className="rounded-full border border-line px-3 py-1 text-[0.875rem]">
+              {f}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

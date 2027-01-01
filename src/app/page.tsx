@@ -185,17 +185,17 @@ function Doctor({ content }: { content: SiteContent }) {
               </li>
             ))}
           </ul>
-          {/* 보철과 전문의라서 다른 점: 수련 과정 + 보철 진료에서 함께 살피는 것 */}
-          <div className="mt-8">
-            <ProsthodontistSummary />
-          </div>
           <Button href="/about/doctor" variant="secondary" size="md" className="mt-8">
             약력 전체 보기
             <Icon name="arrow-right" size={18} />
           </Button>
         </div>
       </Container>
+      {/* 보철과 전문의라서 다른 점: 페이지 폭 전체로 (수련 과정 + 보철 진료에서 함께 살피는 것) */}
       <Container className="mt-12 md:mt-16">
+        <ProsthodontistSummary />
+      </Container>
+      <Container className="mt-4 md:mt-5">
         <FactsBand facts={content.facts} />
       </Container>
     </section>
