@@ -28,15 +28,13 @@ import { equipmentDefaultBody, LIMITS, type SiteContent } from '@/lib/site-conte
 import { Editable } from './content/Editable';
 
 /**
- * 원장님 '사진' 탭: 사진을 올리고, 이름·순서를 바꾸고, 바꾸거나 지워요. 최대 10장.
- * - 사진마다 '첫 화면 슬라이드'(맨 위, 아트월 다음) 또는 '진료 장비'(첫 화면 04)를 골라요 → content/site 에 저장
- *   (고르기 전에는 자동: 장비 이름이 적힌 사진은 장비, 나머지 앞 5장은 슬라이드. src/lib/home-media.ts)
- * - 장비는 사진 이름표가 장비 이름, 아래 칸에 '환자에게 좋은 점 한 줄'
- * - 사진 위 이름표를 눌러 바로 고치면 자동 저장
- * - 사진을 끌어서 다른 사진 자리에 놓으면 두 사진 자리가 바뀌어요 (폰은 꾹 눌렀다가 끌기). 슬라이드·장비 순서도 이 순서
- * - PC: 사진 파일을 끌어다 놓아도 올라가요
+ * 원장님 '사진' 탭: 사이트에 나오는 자리 순서대로 세 칸 (최대 10장)
+ *   1 전체 사진(둘러보기 페이지): 올리기·이름표·바꾸기·지우기, ◀ ▶ 또는 끌어서 자리 옮기기
+ *   2 첫 화면 슬라이드: 로비 사인월 다음에 넣을 사진을 '고르기 창'에서 눌러 넣고, ▲ ▼ 로 순서
+ *   3 진료 장비(첫 화면 04): 장비마다 사진 1~2장 + 이름(대표 사진 이름표) + 설명 200자
+ * - 슬라이드·장비는 content/site 에 원장님이 정한 순서 그대로 저장 (고르기 전에는 자동, src/lib/home-media.ts)
+ * - 저장하면 화면 아래에 잠깐 알림이 떠요
  * - 올릴 때 휴대폰에서 자동으로 줄여요 (긴 변 1600px + 목록용 800px, 합쳐서 1MB 이하)
- * - '둘러보기 · 장비' 페이지에는 전부 나와요
  * - 올린 사진이 없으면 '기본 사진 불러오기'로 코드에 있는 기본 사진(clinic.spaces)을 설명까지 그대로 옮겨 와요
  */
 
@@ -190,7 +188,7 @@ export default function PhotoManager({ user }: { user: User }) {
   }, [load]);
 
   const changed = async (text: string) => {
-    setStatus(text);
+    toast(text);
     await load();
     await refreshSite();
   };
@@ -285,29 +283,38 @@ export default function PhotoManager({ user }: { user: User }) {
     );
   };
 
-  // 사진마다 역할: 첫 화면 슬라이드 / 진료 장비 (둘 중 하나만). 고르기 전에는 자동 규칙(home-media.ts)
+  // 사진마다 역할: 첫 화면 슬라이드 / 진료 장비 / 둘러보기에만. 고르기 전에는 자동 규칙(home-media.ts)
   const pics = (items ?? []).map((p) => ({ id: p.id, caption: p.caption }));
   const slides = site ? slideIds(site, pics) : [];
   const equip = site ? equipmentList(site, pics) : [];
   const bodyOf = new Map((site?.equipment ?? []).map((e) => [e.photoId, e.body]));
-  /** 장비의 두 번째 사진 → 어느 장비 사진인지 */
-  const extraOwner = new Map(equip.flatMap((e) => e.more.map((m) => [m, e] as const)));
+  const photoOf = new Map((items ?? []).map((p) => [p.id, p]));
+  /** 사진이 어디에 쓰이는지 (사진 칸의 표시용) */
+  const usage = (id: string) => {
+    const s = slides.indexOf(id);
+    if (s >= 0) return `첫 화면 ${s + 2}번째`;
+    const e = equip.find((x) => x.photoIds.includes(id));
+    if (e) return `장비 · ${e.name || '이름 없음'}`;
+    return '';
+  };
+  /** 슬라이드·장비에 아직 안 쓴 사진 (고르기 창 후보) */
+  const freePhotos = (items ?? []).filter((p) => !usage(p.id));
   const [roleBusy, setRoleBusy] = useState(false);
+  /** 고르기 창: 무엇을 하려고 여는지 */
+  const [picker, setPicker] = useState<null | { kind: 'slide' } | { kind: 'equip' } | { kind: 'more'; of: string }>(null);
 
   type Equip = { photoId: string; more: string[]; body: string };
+  /** 슬라이드·장비 저장 (원장님이 정한 순서 그대로) */
   const saveRoles = async (nextSlides: string[], nextEquip: Equip[], text: string) => {
-    if (!items) return;
-    const order = new Map(items.map((p, i) => [p.id, i]));
-    const byOrder = (a: string, b: string) => (order.get(a) ?? 0) - (order.get(b) ?? 0);
     setRoleBusy(true);
     setError('');
     try {
       const after = await updateSite(user, (c) => {
-        c.heroSlides = [...nextSlides].sort(byOrder);
-        c.equipment = [...nextEquip].sort((a, b) => byOrder(a.photoId, b.photoId));
+        c.heroSlides = nextSlides;
+        c.equipment = nextEquip;
       });
       setSite(after);
-      setStatus(text);
+      toast(text);
     } catch (err) {
       setError(adminMessage(err));
     } finally {
@@ -316,115 +323,103 @@ export default function PhotoManager({ user }: { user: User }) {
   };
 
   const currentEquip = (): Equip[] => equip.map((e) => ({ photoId: e.photoId, more: e.more, body: bodyOf.get(e.photoId) ?? '' }));
-  /** 어떤 장비의 두 번째 사진이었다면 거기서 빼기 */
-  const withoutExtra = (list: Equip[], id: string) => list.map((e) => ({ ...e, more: e.more.filter((m) => m !== id) }));
-
-  const toggleSlide = (p: Photo) => {
-    if (slides.includes(p.id)) return saveRoles(slides.filter((x) => x !== p.id), currentEquip(), '첫 화면 슬라이드에서 뺐습니다. 1분 안에 반영됩니다.');
-    if (slides.length >= LIMITS.heroSlides) return setError(`첫 화면 슬라이드는 아트월 다음에 ${LIMITS.heroSlides}장까지예요. 다른 사진을 먼저 빼 주세요.`);
-    return saveRoles(
-      [...slides, p.id],
-      withoutExtra(currentEquip().filter((e) => e.photoId !== p.id), p.id),
-      '첫 화면 슬라이드에 넣었습니다. 1분 안에 반영됩니다.',
-    );
+  const move = <T,>(list: T[], i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= list.length) return list;
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    return next;
   };
 
-  const toggleEquip = (p: Photo) => {
-    const now = currentEquip();
-    if (now.some((e) => e.photoId === p.id)) return saveRoles(slides, now.filter((e) => e.photoId !== p.id), '진료 장비에서 뺐습니다. 1분 안에 반영됩니다.');
-    if (now.length >= LIMITS.equipment) return setError(`진료 장비는 ${LIMITS.equipment}개까지예요.`);
-    return saveRoles(
-      slides.filter((x) => x !== p.id),
-      [...withoutExtra(now, p.id), { photoId: p.id, more: [], body: '' }],
-      '진료 장비에 넣었습니다. 사진 이름표에 장비 이름을 적어 주세요.',
-    );
+  const addSlide = (id: string) => {
+    if (slides.length >= LIMITS.heroSlides) return setError(`첫 화면 슬라이드는 로비 사인월 다음에 ${LIMITS.heroSlides}장까지예요. 한 장을 먼저 빼 주세요.`);
+    return saveRoles([...slides, id], currentEquip(), '첫 화면 슬라이드에 넣었습니다. 1분 안에 반영됩니다.');
+  };
+  const addEquip = (id: string) => {
+    if (equip.length >= LIMITS.equipment) return setError(`진료 장비는 ${LIMITS.equipment}개까지예요.`);
+    return saveRoles(slides, [...currentEquip(), { photoId: id, more: [], body: '' }], '장비를 추가했습니다. 장비 이름을 적어 주세요.');
+  };
+  const addMore = (of: string, id: string) =>
+    saveRoles(slides, currentEquip().map((e) => (e.photoId === of ? { ...e, more: [id] } : e)), '장비 사진을 한 장 더 넣었습니다. 1분 안에 반영됩니다.');
+
+  const pick = (id: string) => {
+    const p = picker;
+    setPicker(null);
+    if (!p) return;
+    if (p.kind === 'slide') return addSlide(id);
+    if (p.kind === 'equip') return addEquip(id);
+    return addMore(p.of, id);
   };
 
-  /** 같은 장비의 두 번째 사진 고르기 (빈 값이면 빼기) */
-  const setExtra = (p: Photo, id: string) => {
-    const now = withoutExtra(currentEquip(), id).map((e) => (e.photoId === p.id ? { ...e, more: id ? [id] : [] } : e));
-    return saveRoles(
-      slides.filter((x) => x !== id),
-      now,
-      id ? '두 번째 사진을 넣었습니다. 1분 안에 반영됩니다.' : '두 번째 사진을 뺐습니다. 1분 안에 반영됩니다.',
-    );
-  };
-  const removeExtra = (id: string) => saveRoles(slides, withoutExtra(currentEquip(), id), '장비 사진에서 뺐습니다. 1분 안에 반영됩니다.');
-
-  const saveBody = (p: Photo, body: string) => {
+  const saveBody = (id: string, body: string) => {
     const v = body.trim().slice(0, LIMITS.equipmentBody);
-    const now = currentEquip();
-    if ((now.find((e) => e.photoId === p.id)?.body ?? '') === v) return;
-    return saveRoles(slides, now.map((e) => (e.photoId === p.id ? { ...e, body: v } : e)), '장비 설명을 저장했습니다. 1분 안에 반영됩니다.');
+    if ((bodyOf.get(id) ?? '') === v) return;
+    return saveRoles(slides, currentEquip().map((e) => (e.photoId === id ? { ...e, body: v } : e)), '장비 설명을 저장했습니다. 1분 안에 반영됩니다.');
   };
 
-  const roleChip =
-    'inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-2 text-[0.875rem] font-semibold hover:border-ink disabled:opacity-50 aria-pressed:border-brand aria-pressed:text-brand aria-pressed:ring-1 aria-pressed:ring-brand';
-
-  const footer = (p: Photo) => {
-    const isSlide = slides.includes(p.id);
-    const isEquip = equip.some((e) => e.photoId === p.id);
-    const owner = extraOwner.get(p.id);
-    if (owner) {
-      return (
-        <button type="button" aria-pressed disabled={!site || roleBusy} onClick={() => removeExtra(p.id)} className={`${roleChip} w-full`}>
-          ✓ {owner.name} 2번째 사진 (누르면 빼기)
-        </button>
-      );
+  /** 장비 이름 = 대표 사진의 이름표 */
+  const saveName = async (id: string, name: string) => {
+    const v = name.trim().slice(0, CAPTION_MAX);
+    if ((photoOf.get(id)?.caption ?? '') === v) return;
+    setRoleBusy(true);
+    try {
+      await updateDoc(doc(firebase().db, 'photos', id), { caption: v });
+      await changed('장비 이름을 저장했습니다. 1분 안에 반영됩니다.');
+    } catch (err) {
+      setError(adminMessage(err));
+    } finally {
+      setRoleBusy(false);
     }
-    // 두 번째 사진 후보: 슬라이드·장비로 쓰지 않는 사진
-    const candidates = (items ?? []).filter((c) => c.id !== p.id && !slides.includes(c.id) && !equip.some((e) => e.photoId === c.id) && !extraOwner.has(c.id));
-    const mine = equip.find((e) => e.photoId === p.id)?.more[0] ?? '';
+  };
+
+  const [toastText, setToastText] = useState('');
+  const toastTimer = useRef<number | undefined>(undefined);
+  /** 저장 결과를 화면 아래에 잠깐 (위쪽 안내는 스크롤하면 안 보여서) */
+  const toast = (text: string) => {
+    setStatus(text);
+    setToastText(text);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToastText(''), 4000);
+  };
+
+  const smallBtn =
+    'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-surface px-3 text-[0.9375rem] font-semibold hover:border-ink disabled:opacity-35';
+  const thumb = (id: string, cls = 'h-14 w-[4.5rem] sm:h-16 sm:w-20') => {
+    const p = photoOf.get(id);
+    return p ? (
+      // eslint-disable-next-line @next/next/no-img-element -- 관리 화면 미리보기
+      <img src={photoUrl(p, 'thumb')} alt="" className={`shrink-0 rounded-lg object-cover ${cls}`} />
+    ) : null;
+  };
+  const sectionCls = 'mt-5 rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6';
+  const stepCls = 'inline-flex size-7 items-center justify-center rounded-full bg-brand text-[0.875rem] font-bold text-on-brand';
+
+  /** 사진 칸 아래: 어디에 쓰이는지 + 앞/뒤로 옮기기 (끌기가 어려울 때) */
+  const footer = (p: Photo, i: number) => {
+    const u = usage(p.id);
     return (
       <div>
-        <div className="flex gap-1.5">
-          <button type="button" aria-pressed={isSlide} disabled={!site || roleBusy} onClick={() => toggleSlide(p)} className={roleChip}>
-            {isSlide ? `✓ 첫 화면 ${slides.indexOf(p.id) + 2}번째` : '첫 화면 슬라이드'}
+        <p className={`text-[0.8125rem] leading-snug font-semibold ${u ? 'text-brand' : 'text-ink-muted'}`}>{u ? `✓ ${u}` : '둘러보기에만 나와요'}</p>
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          <button type="button" aria-label={`${i + 1}번 사진 앞으로`} disabled={i === 0} onClick={() => reorder(i, i - 1)} className={`${smallBtn} px-1 text-[0.875rem] whitespace-nowrap`}>
+            ◀ 앞으로
           </button>
-          <button type="button" aria-pressed={isEquip} disabled={!site || roleBusy} onClick={() => toggleEquip(p)} className={roleChip}>
-            {isEquip ? '✓ 진료 장비' : '진료 장비'}
+          <button
+            type="button"
+            aria-label={`${i + 1}번 사진 뒤로`}
+            disabled={i === (items?.length ?? 0) - 1}
+            onClick={() => reorder(i, i + 1)}
+            className={`${smallBtn} px-1 text-[0.875rem] whitespace-nowrap`}
+          >
+            뒤로 ▶
           </button>
         </div>
-        {isEquip && (
-          <>
-            <label className="mt-2 block text-[0.8125rem] font-semibold">
-              같은 장비 사진 한 장 더
-              <select
-                value={mine}
-                disabled={!site || roleBusy}
-                onChange={(e) => setExtra(p, e.target.value)}
-                className={`${inputCls} mt-1 min-h-11 text-[0.9375rem]`}
-              >
-                <option value="">없음 (사진 1장)</option>
-                {mine && <option value={mine}>{(items ?? []).find((c) => c.id === mine)?.caption || '선택한 사진'}</option>}
-                {candidates.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.caption || `${(items ?? []).indexOf(c) + 1}번 사진`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="mt-2 block text-[0.8125rem] font-semibold">
-              장비 설명 <span className="font-normal text-ink-muted">({LIMITS.equipmentBody}자까지)</span>
-              <textarea
-                key={`${p.id}-${bodyOf.get(p.id) ?? ''}`}
-                defaultValue={bodyOf.get(p.id) ?? ''}
-                maxLength={LIMITS.equipmentBody}
-                rows={5}
-                placeholder={equipmentDefaultBody(p.caption) || '예: 본 뜨는 재료 없이 입안을 촬영합니다.'}
-                onBlur={(e) => saveBody(p, e.target.value)}
-                className={`${inputCls} mt-1 min-h-28 py-2 text-[0.9375rem] leading-relaxed`}
-              />
-              <span className="mt-1 block font-normal text-ink-muted">비워 두면 흐린 글씨(예시)가 그대로 보여요. 장비 이름은 사진 이름표에 적어요.</span>
-            </label>
-          </>
-        )}
       </div>
     );
   };
 
   const tile = (p: Photo, i: number, cls: string) => (
-    <PhotoTile key={p.id} photo={p} index={i} className={cls} onChanged={changed} onError={setError} footer={footer(p)} />
+    <PhotoTile key={p.id} photo={p} index={i} className={cls} onChanged={changed} onError={setError} footer={footer(p, i)} />
   );
 
   const pending = uploading ? Array.from({ length: uploading.total - uploading.done }, (_, k) => k) : [];
@@ -447,11 +442,10 @@ export default function PhotoManager({ user }: { user: User }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-h3 font-bold">
-            둘러보기 사진 <span className="tabular text-ink-muted">{count}/{MAX_PHOTOS}장</span>
+            사진 <span className="tabular text-ink-muted">{count}/{MAX_PHOTOS}장</span>
           </h2>
           <p className="mt-1 text-[0.9375rem] text-ink-muted">
-            사진 아래 이름표를 눌러 바로 고치세요. 사진을 끌어서 다른 사진에 놓으면 자리가 바뀌어요
-            <span className="lg:hidden"> (꾹 눌렀다가 끌기)</span>. 환자분 얼굴이 나온 사진은 올리지 마세요.
+            ① 사진을 올리고 → ② 첫 화면 슬라이드, ③ 진료 장비에 골라 넣어요. 환자분 얼굴이 나온 사진은 올리지 마세요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -468,6 +462,17 @@ export default function PhotoManager({ user }: { user: User }) {
           </label>
         </div>
       </div>
+      <nav aria-label="사진 관리 바로가기" className="mt-4 grid grid-cols-3 gap-2">
+        {[
+          ['#photo-all', '1 전체 사진'],
+          ['#photo-slides', '2 첫 화면'],
+          ['#photo-equipment', '3 진료 장비'],
+        ].map(([href, label]) => (
+          <a key={href} href={href} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-2 text-[0.9375rem] font-semibold hover:border-ink">
+            {label}
+          </a>
+        ))}
+      </nav>
       <input
         ref={fileRef}
         id="photo-file"
@@ -491,7 +496,8 @@ export default function PhotoManager({ user }: { user: User }) {
       )}
 
       <div
-        className={`@container relative mt-5 rounded-[1.75rem] border bg-surface p-4 transition-colors sm:p-6 @3xl:p-8 ${
+        id="photo-all"
+        className={`@container relative mt-5 scroll-mt-24 rounded-[1.75rem] border bg-surface p-4 transition-colors sm:p-6 @3xl:p-8 ${
           dropping ? 'border-2 border-dashed border-ink bg-brand-soft' : 'border-line'
         }`}
       >
@@ -506,12 +512,12 @@ export default function PhotoManager({ user }: { user: User }) {
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={items.map((p) => p.id)} strategy={rectSwappingStrategy}>
-            <p className="text-eyebrow text-brand-deep">
-              사진마다 &lsquo;첫 화면 슬라이드&rsquo;(맨 위, 아트월 다음) 또는 &lsquo;진료 장비&rsquo;(04)를 골라요
+            <h3 className="flex items-center gap-2 text-[1.1875rem] font-bold">
+              <span className={stepCls}>1</span> 전체 사진 (둘러보기 페이지)
+            </h3>
+            <p className="mt-1 text-[0.9375rem] text-ink-muted">
+              올린 사진은 모두 둘러보기 페이지에 이 순서로 나와요. 이름표를 눌러 이름을 고치고, ◀ ▶ 로 자리를 옮겨요.
             </p>
-            {site && site.heroSlides === null && (
-              <p className="mt-1 text-[0.875rem] text-ink-muted">아직 고르지 않아서 자동으로 나뉘어 있어요: 장비 이름(CT·스캐너 등)이 적힌 사진은 장비, 나머지 앞 5장은 슬라이드.</p>
-            )}
             <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 @3xl:grid-cols-3 @3xl:gap-x-4">
               {items.map((p, i) => tile(p, i, ''))}
               {pending.map((k) => (
@@ -527,6 +533,158 @@ export default function PhotoManager({ user }: { user: User }) {
         가로로 찍은 사진이 잘 어울려요. 올릴 때 자동으로 줄여서 크기는 신경 쓰지 않아도 돼요.
         <span className="hidden lg:inline"> 사진 파일을 이 칸에 끌어다 놓아도 올라가요.</span>
       </p>
+
+      {/* ② 첫 화면 슬라이드 */}
+      <section id="photo-slides" aria-labelledby="photo-slides-title" className={`${sectionCls} scroll-mt-24`}>
+        <h3 id="photo-slides-title" className="flex items-center gap-2 text-[1.1875rem] font-bold">
+          <span className={stepCls}>2</span> 첫 화면 슬라이드
+        </h3>
+        <p className="mt-1 text-[0.9375rem] text-ink-muted">
+          사이트 맨 위 사진이 6초마다 이 순서로 넘어가요. 로비 사인월 다음에 {LIMITS.heroSlides}장까지 넣을 수 있어요.
+        </p>
+        {site && site.heroSlides === null && (
+          <p className="mt-2 rounded-xl bg-brand-soft px-3 py-2 text-[0.875rem]">아직 고르지 않아서 자동으로 골라져 있어요. 하나라도 바꾸면 그때부터 원장님이 정한 대로 나와요.</p>
+        )}
+        <ol className="mt-4 space-y-2">
+          <li className="flex items-center gap-3 rounded-2xl border border-line p-2.5 opacity-80">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 관리 화면 미리보기 */}
+            <img src="/images/lobby-sign.jpg" alt="" className="h-14 w-[4.5rem] shrink-0 rounded-lg object-cover sm:h-16 sm:w-20" />
+            <span className="tabular w-5 text-center font-bold">1</span>
+            <span className="min-w-0 flex-1 font-semibold">로비 사인월 <span className="font-normal text-ink-muted">(항상 첫 장)</span></span>
+          </li>
+          {slides.map((id, i) => (
+            <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line p-2.5">
+              {thumb(id)}
+              <span className="tabular w-5 text-center font-bold">{i + 2}</span>
+              <span className="min-w-[6rem] flex-1 font-semibold break-keep">{photoOf.get(id)?.caption || '이름 없는 사진'}</span>
+              <div className="ml-auto flex shrink-0 gap-1">
+                <button type="button" aria-label="앞으로" disabled={roleBusy || i === 0} onClick={() => saveRoles(move(slides, i, -1), currentEquip(), '순서를 바꿨습니다.')} className={smallBtn}>
+                  ▲
+                </button>
+                <button type="button" aria-label="뒤로" disabled={roleBusy || i === slides.length - 1} onClick={() => saveRoles(move(slides, i, 1), currentEquip(), '순서를 바꿨습니다.')} className={smallBtn}>
+                  ▼
+                </button>
+                <button type="button" disabled={roleBusy} onClick={() => saveRoles(slides.filter((x) => x !== id), currentEquip(), '슬라이드에서 뺐습니다. 사진은 그대로 있어요.')} className={smallBtn}>
+                  빼기
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          disabled={!site || roleBusy || slides.length >= LIMITS.heroSlides}
+          onClick={() => setPicker({ kind: 'slide' })}
+          className={`${secondaryCls} mt-3 w-full`}
+        >
+          {slides.length >= LIMITS.heroSlides ? `${LIMITS.heroSlides}장이 다 찼어요` : '+ 슬라이드에 사진 넣기'}
+        </button>
+      </section>
+
+      {/* ③ 진료 장비 */}
+      <section id="photo-equipment" aria-labelledby="photo-equipment-title" className={`${sectionCls} scroll-mt-24`}>
+        <h3 id="photo-equipment-title" className="flex items-center gap-2 text-[1.1875rem] font-bold">
+          <span className={stepCls}>3</span> 진료 장비 (첫 화면 04)
+        </h3>
+        <p className="mt-1 text-[0.9375rem] text-ink-muted">장비마다 사진 {LIMITS.equipmentPhotos}장까지, 이름과 설명을 적어요. 설명을 비워 두면 흐린 글씨(예시)가 그대로 나와요.</p>
+        <ul className="mt-4 space-y-4">
+          {equip.map((e, i) => (
+            <li key={e.photoId} className="rounded-2xl border border-line p-3 sm:p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tabular font-bold">장비 {i + 1}</span>
+                <div className="ml-auto flex gap-1">
+                  <button type="button" aria-label="앞으로" disabled={roleBusy || i === 0} onClick={() => saveRoles(slides, move(currentEquip(), i, -1), '순서를 바꿨습니다.')} className={smallBtn}>
+                    ▲
+                  </button>
+                  <button type="button" aria-label="뒤로" disabled={roleBusy || i === equip.length - 1} onClick={() => saveRoles(slides, move(currentEquip(), i, 1), '순서를 바꿨습니다.')} className={smallBtn}>
+                    ▼
+                  </button>
+                  <button type="button" disabled={roleBusy} onClick={() => saveRoles(slides, currentEquip().filter((x) => x.photoId !== e.photoId), '장비에서 뺐습니다. 사진은 그대로 있어요.')} className={smallBtn}>
+                    장비에서 빼기
+                  </button>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {e.photoIds.map((id, k) => (
+                  <div key={id} className="relative">
+                    {thumb(id, 'aspect-[4/3] w-full')}
+                    <span className="absolute top-1.5 left-1.5 rounded-full bg-brand px-2 py-0.5 text-[0.75rem] font-semibold text-on-brand">{k === 0 ? '대표' : '2번째'}</span>
+                    {k > 0 && (
+                      <button
+                        type="button"
+                        disabled={roleBusy}
+                        onClick={() => saveRoles(slides, currentEquip().map((x) => (x.photoId === e.photoId ? { ...x, more: [] } : x)), '두 번째 사진을 뺐습니다.')}
+                        className="absolute top-1.5 right-1.5 min-h-9 rounded-lg bg-black/60 px-2.5 text-[0.8125rem] font-semibold text-white"
+                      >
+                        빼기
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {e.photoIds.length < LIMITS.equipmentPhotos && (
+                  <button
+                    type="button"
+                    disabled={roleBusy}
+                    onClick={() => setPicker({ kind: 'more', of: e.photoId })}
+                    className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line text-[0.9375rem] font-semibold text-ink-muted hover:border-ink hover:text-ink"
+                  >
+                    <span aria-hidden="true" className="text-[1.5rem] leading-none">+</span>
+                    사진 한 장 더
+                  </button>
+                )}
+              </div>
+              <label className="mt-3 block text-[0.9375rem] font-semibold">
+                장비 이름
+                <input
+                  key={`n-${e.photoId}-${e.name}`}
+                  defaultValue={e.name}
+                  maxLength={CAPTION_MAX}
+                  placeholder="예: 콘빔 CT · 덴티움 bright CT"
+                  onBlur={(ev) => saveName(e.photoId, ev.target.value)}
+                  onKeyDown={(ev) => ev.key === 'Enter' && ev.currentTarget.blur()}
+                  className={inputCls}
+                />
+              </label>
+              <label className="mt-3 block text-[0.9375rem] font-semibold">
+                장비 설명 <span className="font-normal text-ink-muted">({LIMITS.equipmentBody}자까지, 칸 밖을 누르면 저장)</span>
+                <textarea
+                  key={`b-${e.photoId}-${bodyOf.get(e.photoId) ?? ''}`}
+                  defaultValue={bodyOf.get(e.photoId) ?? ''}
+                  maxLength={LIMITS.equipmentBody}
+                  rows={4}
+                  placeholder={equipmentDefaultBody(e.name) || '예: 본 뜨는 재료 없이 입안을 촬영합니다.'}
+                  onBlur={(ev) => saveBody(e.photoId, ev.target.value)}
+                  className={`${inputCls} py-3 leading-relaxed`}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+        {!equip.length && <p className="mt-3 text-ink-muted">아직 장비가 없어요. 장비 사진을 먼저 1번 칸에 올린 뒤 아래 버튼을 눌러요.</p>}
+        <button
+          type="button"
+          disabled={!site || roleBusy || equip.length >= LIMITS.equipment}
+          onClick={() => setPicker({ kind: 'equip' })}
+          className={`${secondaryCls} mt-3 w-full`}
+        >
+          {equip.length >= LIMITS.equipment ? `장비 ${LIMITS.equipment}개가 다 찼어요` : '+ 장비 추가하기'}
+        </button>
+      </section>
+
+      {picker && (
+        <PhotoPicker
+          title={picker.kind === 'slide' ? '슬라이드에 넣을 사진을 누르세요' : picker.kind === 'equip' ? '장비 대표 사진을 누르세요' : '같은 장비 사진을 누르세요'}
+          photos={freePhotos}
+          onPick={pick}
+          onClose={() => setPicker(null)}
+        />
+      )}
+
+      {toastText && (
+        <p role="status" className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-[28rem] rounded-2xl bg-ink px-5 py-3.5 text-center text-[1rem] font-semibold text-paper shadow-xl">
+          {toastText}
+        </p>
+      )}
     </div>
   );
 }
@@ -741,6 +899,42 @@ function PhotoTile({
           {footer}
         </div>
       )}
+    </div>
+  );
+}
+
+/** 사진 고르기 창: 아직 슬라이드·장비에 안 쓴 사진을 크게 보여 주고, 누르면 골라져요 */
+function PhotoPicker({ title, photos, onPick, onClose }: { title: string; photos: Photo[]; onPick: (id: string) => void; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
+      <div className="max-h-[85dvh] w-full max-w-[40rem] overflow-y-auto rounded-t-[1.75rem] bg-paper p-5 sm:rounded-[1.75rem]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[1.125rem] font-bold">{title}</p>
+          <button type="button" onClick={onClose} className={secondaryCls}>
+            닫기
+          </button>
+        </div>
+        {photos.length ? (
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {photos.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => onPick(p.id)} className="block w-full rounded-2xl border border-line p-1.5 text-left hover:border-ink focus-visible:border-ink">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 관리 화면 미리보기 */}
+                  <img src={photoUrl(p, 'thumb')} alt="" className="aspect-[4/3] w-full rounded-xl object-cover" />
+                  <span className="mt-1.5 block truncate px-1 text-[0.9375rem] font-semibold">{p.caption || '이름 없는 사진'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-ink-muted">고를 수 있는 사진이 없어요. 1번 칸에서 사진을 먼저 올리거나, 다른 곳에 쓴 사진을 빼 주세요.</p>
+        )}
+      </div>
     </div>
   );
 }
