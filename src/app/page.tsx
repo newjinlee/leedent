@@ -195,7 +195,7 @@ function Doctor({ content }: { content: SiteContent }) {
             index="01"
             label="원장 소개"
             id="doctor-title"
-            title={'치과보철과 전문의가\n처음부터 끝까지 진료합니다'}
+            title={'이종석치과의원 대표원장\n치과보철과 전문의 이종석'}
           />
           <ul className="mt-8 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {content.doctor.highlights.map((h) => (
