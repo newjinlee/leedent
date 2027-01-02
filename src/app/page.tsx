@@ -133,7 +133,8 @@ function Hero({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }
               </span>
             </li>
             <li className="flex items-center py-4 sm:pr-6 lg:px-6 lg:py-5">
-              <TodayStatus />
+              {/* 다른 칸처럼 '아이콘 자리 + 두 줄' (상자 없이, 색 점이 아이콘 자리 22px 가운데) */}
+              <TodayStatus tone="bare" className="min-h-0 items-center! gap-3 [&>span:first-child]:mx-[7px] [&>span:first-child]:mt-0" />
             </li>
             <li className="flex items-center gap-3 border-t border-line py-4 sm:border-t-0 sm:pl-6 lg:px-6 lg:py-5">
               <Icon name="clock" size={22} className="shrink-0 text-ink-muted" />
