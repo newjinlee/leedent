@@ -60,7 +60,11 @@ function HomePage({ d, set }: Props) {
           <div className="relative px-5 py-8 @3xl:flex @3xl:min-h-[30rem] @3xl:items-center @3xl:px-10">
             <div className="@3xl:max-w-[27rem]">
               <p className="text-eyebrow tracking-[0.04em] text-brand-deep">
-                {clinic.doctor.specialty} · since {clinic.openedYear}
+                {/* 좁은 화면에서는 '·' 자리에서만 줄이 바뀌게 */}
+                <span className="whitespace-nowrap">남양주 진접 장현리</span> ·{' '}
+                <span className="whitespace-nowrap">
+                  {clinic.doctor.specialty} · since {clinic.openedYear}
+                </span>
               </p>
               <span aria-hidden="true" className="mt-4 block h-px w-16 bg-metal" />
               <div className="mt-5 text-hero @3xl:text-[2rem]">

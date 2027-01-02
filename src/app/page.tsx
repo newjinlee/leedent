@@ -61,7 +61,7 @@ function Hero({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }
   const byId = new Map(photos.map((p) => [p.id, p]));
   const slides = slideIds(content, photos).flatMap((id) => byId.get(id) ?? []);
   return (
-    <section aria-labelledby="hero-title" className="px-3 pt-3 md:px-4 md:pt-4">
+    <section aria-labelledby="hero-title" className="px-3 py-3 md:px-4 md:py-4">
       <div className="relative overflow-hidden rounded-[1.75rem] border border-line bg-surface md:rounded-[2.25rem]">
         {/* 사진: 모바일·태블릿은 위쪽, PC는 오른쪽 60%를 채우고 왼쪽으로 흐려져요.
             첫 장은 아트월, 그다음은 원장님이 사진 탭에서 고른 시설 사진 (천천히 넘어가요) */}
@@ -89,7 +89,11 @@ function Hero({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }
           {/* 모바일·태블릿: 사진 아래쪽에 서리 유리 패널로 겹쳐 올려요 / PC: 사진 왼쪽 여백에 그대로 */}
           <div className="relative max-lg:glass-panel max-lg:-mt-14 max-lg:mb-6 max-lg:rounded-[1.5rem] max-lg:px-5 max-lg:py-7 sm:max-lg:-mt-16 sm:max-lg:px-9 sm:max-lg:py-10 lg:max-w-[32rem] lg:py-20">
             <p className="text-eyebrow tracking-[0.04em] text-brand-deep">
-              {clinic.doctor.specialty} · since {clinic.openedYear}
+              {/* 좁은 화면에서는 '·' 자리에서만 줄이 바뀌게 */}
+              <span className="whitespace-nowrap">남양주 진접 장현리</span> ·{' '}
+              <span className="whitespace-nowrap">
+                {clinic.doctor.specialty} · since {clinic.openedYear}
+              </span>
             </p>
             <span aria-hidden="true" className="mt-4 block h-px w-16 bg-metal" />
             <h1 id="hero-title" className="mt-5 text-hero lg:text-[clamp(2.25rem,1rem+2vw,2.875rem)]">
@@ -208,7 +212,7 @@ function Doctor({ content }: { content: SiteContent }) {
         </div>
       </Container>
       {/* 보철과 전문의라서 다른 점: 페이지 폭 전체로 (수련 과정 + 보철 진료에서 함께 살피는 것) */}
-      <Container className="mt-12 md:mt-16">
+      <Container className="mt-8">
         <ProsthodontistSummary />
       </Container>
       <Container className="mt-4 md:mt-5">
@@ -363,13 +367,7 @@ function Equipment({ content }: { content: SiteContent }) {
   return (
     <section aria-labelledby="equipment-title" className="section-y border-y border-line bg-surface">
       <Container>
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <SectionHeader index="04" label="진료 장비" id="equipment-title" title="진료에 쓰는 장비" />
-          <Button href="/about/gallery" variant="ghost" className="shrink-0 self-start md:self-auto">
-            사진 더 보기
-            <Icon name="arrow-right" size={18} />
-          </Button>
-        </div>
+        <SectionHeader index="04" label="진료 장비" id="equipment-title" title="진료에 쓰는 장비" />
         <ul className={`mt-12 grid gap-4 ${single ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
           {items.map((e) => {
             return (
