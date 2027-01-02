@@ -102,7 +102,7 @@ function HomePage({ d, set }: Props) {
           </div>
           <div className="@3xl:col-span-7 @3xl:self-center">
             <p className="text-eyebrow text-brand-deep">01 · 원장 소개</p>
-            <p className="mt-3 text-h2 whitespace-pre-line">{'치과보철과 전문의가\n처음부터 끝까지 진료합니다'}</p>
+            <p className="mt-3 text-h2 whitespace-pre-line">{'이종석치과의원 대표원장\n치과보철과 전문의 이종석'}</p>
             <div className="mt-8 grid gap-x-6 gap-y-3 @xl:grid-cols-2">
               <EditableList
                 label="주요 이력"
