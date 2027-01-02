@@ -371,27 +371,35 @@ function Equipment({ content }: { content: SiteContent }) {
         </div>
         <ul className={`mt-12 grid gap-4 ${single ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
           {items.map((e) => {
-            const two = e.photos.length > 1;
             return (
               <li
                 key={e.slug}
                 className={`overflow-hidden rounded-2xl border border-line bg-surface ${single ? 'md:grid md:grid-cols-[1.25fr_1fr]' : ''}`}
               >
-                {/* 사진 2장이면 나란히 (넓은 카드는 글 칸과 높이를 맞춰요) */}
-                <div className={`relative aspect-[4/3] ${two ? `grid grid-cols-2 gap-0.5 bg-line ${single ? 'md:aspect-auto md:min-h-[22rem]' : ''}` : ''}`}>
-                  {e.photos.map((ph) => (
-                    <div key={ph.src.src} className="relative">
+                {/* 대표 사진 크게 + 두 번째 사진은 오른쪽 아래 작은 창 */}
+                <div className="relative aspect-[4/3] bg-white">
+                  {e.photos.map((ph, k) => (
+                    <div
+                      key={ph.src.src}
+                      className={
+                        k === 0
+                          ? 'absolute inset-0'
+                          : 'absolute right-3 bottom-3 aspect-[4/3] w-[32%] overflow-hidden rounded-xl border border-line bg-white shadow-[0_6px_18px_rgba(0,0,0,0.14)]'
+                      }
+                    >
                       <Image
                         src={ph.src}
                         alt={ph.alt}
                         fill
                         placeholder="blur"
                         sizes={
-                          single
-                            ? `(min-width: 768px) ${two ? 28 : 55}vw, ${two ? 50 : 100}vw`
-                            : `(min-width: 1024px) ${two ? 17 : 33}vw, (min-width: 640px) ${two ? 25 : 50}vw, ${two ? 50 : 100}vw`
+                          k === 0
+                            ? single
+                              ? '(min-width: 768px) 55vw, 100vw'
+                              : '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'
+                            : '(min-width: 1024px) 12vw, 33vw'
                         }
-                        className="object-cover"
+                        className={ph.fit === 'contain' ? `object-contain ${k === 0 ? 'p-6' : 'p-1.5'}` : 'object-cover'}
                       />
                     </div>
                   ))}
