@@ -215,6 +215,13 @@ function ClosuresPanel({ user }: { user: User }) {
         onClosuresChanged={changed}
         onScheduleSaved={setSite}
         onPick={(c) => setFocus((f) => ({ id: c.id, n: (f?.n ?? 0) + 1 }))}
+        below={
+          // 자주 안 바꾸는 설정이라 달력 아래에 접어 둬요 (PC: 달력 바로 밑 / 폰: 맨 아래)
+          <details className="mt-8 rounded-[1.75rem] border border-line bg-surface px-4 sm:px-6 md:px-8 lg:mt-6 [&[open]]:pb-2">
+            <summary className="min-h-16 cursor-pointer py-5 text-[1.125rem] font-bold">진료시간 · 매주 쉬는 요일 바꾸기</summary>
+            <ScheduleSettings user={user} site={site} onSaved={setSite} />
+          </details>
+        }
       >
         {/* PC: 달력 오른쪽 칸 / 폰: 달력 아래 */}
         {loadError && (
@@ -224,10 +231,6 @@ function ClosuresPanel({ user }: { user: User }) {
         )}
         <ClosureList items={items} onDeleted={changed} focus={focus} />
         <MonthNoticeSettings user={user} site={site} closures={items ?? []} onSaved={setSite} />
-        <details className="mt-8 rounded-[1.75rem] border border-line bg-surface px-4 sm:px-6 md:px-8 lg:mt-6 lg:px-6 [&[open]]:pb-2">
-          <summary className="min-h-16 cursor-pointer py-5 text-[1.125rem] font-bold">진료시간 · 매주 쉬는 요일 바꾸기</summary>
-          <ScheduleSettings user={user} site={site} onSaved={setSite} />
-        </details>
       </EasyCalendar>
     </div>
   );

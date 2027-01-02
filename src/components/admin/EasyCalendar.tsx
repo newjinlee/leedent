@@ -69,6 +69,7 @@ export default function EasyCalendar({
   onScheduleSaved,
   onPick,
   children,
+  below,
 }: {
   user: User;
   items: Closure[];
@@ -80,6 +81,8 @@ export default function EasyCalendar({
   onPick: (c: Closure) => void;
   /** 오른쪽 칸(PC) / 달력 아래(폰)에 들어갈 것: 예정된 휴진 목록 등 */
   children?: ReactNode;
+  /** 달력 바로 아래(PC: 왼쪽 칸) / 폰: 맨 아래: 진료시간 바꾸기 등 */
+  below?: ReactNode;
 }) {
   const desktop = useIsDesktop();
   const today = kstDate();
@@ -126,53 +129,56 @@ export default function EasyCalendar({
 
   return (
     <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
-      <section aria-labelledby="easy-cal" className="rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6 md:p-8">
-        <h2 id="easy-cal" className="text-h3 font-bold">
-          진료 · 휴진 달력
-        </h2>
-        <p className="mt-2 text-[1.0625rem] text-ink-muted">바꾸고 싶은 날짜를 눌러 주세요.</p>
+      <div>
+        <section aria-labelledby="easy-cal" className="rounded-[1.75rem] border border-line bg-surface p-4 sm:p-6 md:p-8">
+          <h2 id="easy-cal" className="text-h3 font-bold">
+            진료 · 휴진 달력
+          </h2>
+          <p className="mt-2 text-[1.0625rem] text-ink-muted">바꾸고 싶은 날짜를 눌러 주세요.</p>
 
-        <div className="mt-5">
-          <MonthCalendar
-            ym={ym}
-            size="lg"
-            closures={items}
-            rows={rows}
-            schedule={schedule}
-            today={today}
-            selected={day && desktop ? new Set([day]) : undefined}
-            onDayClick={(d) => {
-              setDone(null);
-              setDay(d);
-            }}
-            disabled={(d) => d < today}
-            caption="진료·휴진 달력. 날짜를 누르면 바꿀 수 있어요"
-            nav={{
-              prev: (
-                <button type="button" aria-label="이전 달" disabled={ym <= thisMonth} onClick={() => setYm(addMonths(ym, -1))} className={navBtn}>
-                  ‹
-                </button>
-              ),
-              next: (
-                <button
-                  type="button"
-                  aria-label="다음 달"
-                  disabled={ym >= addMonths(thisMonth, 12)}
-                  onClick={() => setYm(addMonths(ym, 1))}
-                  className={navBtn}
-                >
-                  ›
-                </button>
-              ),
-            }}
-          />
-          <div className="mt-3">
-            <CalendarLegend size="lg" />
+          <div className="mt-5">
+            <MonthCalendar
+              ym={ym}
+              size="lg"
+              closures={items}
+              rows={rows}
+              schedule={schedule}
+              today={today}
+              selected={day && desktop ? new Set([day]) : undefined}
+              onDayClick={(d) => {
+                setDone(null);
+                setDay(d);
+              }}
+              disabled={(d) => d < today}
+              caption="진료·휴진 달력. 날짜를 누르면 바꿀 수 있어요"
+              nav={{
+                prev: (
+                  <button type="button" aria-label="이전 달" disabled={ym <= thisMonth} onClick={() => setYm(addMonths(ym, -1))} className={navBtn}>
+                    ‹
+                  </button>
+                ),
+                next: (
+                  <button
+                    type="button"
+                    aria-label="다음 달"
+                    disabled={ym >= addMonths(thisMonth, 12)}
+                    onClick={() => setYm(addMonths(ym, 1))}
+                    className={navBtn}
+                  >
+                    ›
+                  </button>
+                ),
+              }}
+            />
+            <div className="mt-3">
+              <CalendarLegend size="lg" />
+            </div>
           </div>
-        </div>
 
-        {!desktop && doneBox && <div className="mt-5">{doneBox}</div>}
-      </section>
+          {!desktop && doneBox && <div className="mt-5">{doneBox}</div>}
+        </section>
+        {desktop && below}
+      </div>
 
       <div>
         {/* PC: 고른 날짜를 바로 옆에서 바꿔요 */}
@@ -190,6 +196,7 @@ export default function EasyCalendar({
           </div>
         )}
         {children}
+        {!desktop && below}
       </div>
 
       {!desktop && sheet}
