@@ -120,7 +120,6 @@ function DayCell({
   selected,
   today,
   muted,
-  withMonth = false,
 }: {
   d: string;
   info: DayInfo;
@@ -128,11 +127,8 @@ function DayCell({
   selected: boolean;
   today: boolean;
   muted: boolean;
-  /** 주간 달력: 달이 바뀌는 1일은 '2/1'처럼 월도 */
-  withMonth?: boolean;
 }) {
-  const day = Number(d.slice(8));
-  const n = withMonth ? `${Number(d.slice(5, 7))}/${day}` : day;
+  const n = Number(d.slice(8));
   // 정기 휴진·공휴일·임시 휴진은 모두 '휴진' 한 가지로 (붉은 계열)
   const off = info.kind === 'closure' || info.kind === 'holiday' || info.kind === 'regular';
   const tone = selected
@@ -210,7 +206,7 @@ export function WeekCalendar({ start, end, closures, today }: { start: string; e
         <tbody>
           {weeks.map((week, wi) => (
             <tr key={wi}>
-              {week.map((d, di) => {
+              {week.map((d) => {
                 const info = dayInfo(d, closures, site.rows, site.schedule);
                 return (
                   <td key={d} className="p-0 align-top">
@@ -222,7 +218,6 @@ export function WeekCalendar({ start, end, closures, today }: { start: string; e
                         selected={false}
                         today={d === today}
                         muted={false}
-                        withMonth={d.endsWith('-01') && !(wi === 0 && di === 0)}
                       />
                     </span>
                   </td>
