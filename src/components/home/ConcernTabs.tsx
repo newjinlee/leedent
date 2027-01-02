@@ -116,38 +116,19 @@ export default function ConcernTabs() {
             </p>
           )}
 
-          {/* 다음 행동: 첫 진료는 남색 글자 링크로 크게, 나머지는 작은 칩 */}
-          {(() => {
-            const [first, ...rest] = c.related;
-            return (
-              <div className="mt-8 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                {first && (
-                  <Link
-                    href={`/treatments/${first.slug}`}
-                    className="group inline-flex min-h-11 items-center gap-2 text-[1.125rem] font-bold text-brand underline-offset-4 hover:underline"
-                  >
-                    {first.label} 자세히 보기
-                    <Icon name="arrow-right" size={20} className="transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                )}
-                {rest.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="mr-1 text-caption text-ink-muted">함께 보기</span>
-                    {rest.map((r) => (
-                      <Link
-                        key={r.slug + r.label}
-                        href={`/treatments/${r.slug}`}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[0.9375rem] font-semibold hover:border-ink"
-                      >
-                        {r.label}
-                        <Icon name="arrow-right" size={16} />
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
+          <div className="mt-8 flex flex-wrap gap-2 border-t border-line pt-6">
+            <span className="mr-1 self-center text-caption text-ink-muted">관련 진료</span>
+            {c.related.map((r) => (
+              <Link
+                key={r.slug + r.label}
+                href={`/treatments/${r.slug}`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[0.9375rem] font-semibold hover:border-ink"
+              >
+                {r.label}
+                <Icon name="arrow-right" size={16} />
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </div>
