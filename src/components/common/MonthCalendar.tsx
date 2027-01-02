@@ -120,6 +120,7 @@ function DayCell({
   selected,
   today,
   muted,
+  visitor = false,
 }: {
   d: string;
   info: DayInfo;
@@ -127,6 +128,8 @@ function DayCell({
   selected: boolean;
   today: boolean;
   muted: boolean;
+  /** 방문자 팝업: '진료로 바꿈'처럼 원장님용 표시 대신 '진료' / '휴진'만, 점선도 없이 */
+  visitor?: boolean;
 }) {
   const n = Number(d.slice(8));
   // 정기 휴진·공휴일·임시 휴진은 모두 '휴진' 한 가지로 (붉은 계열)
@@ -137,7 +140,7 @@ function DayCell({
       ? 'border border-transparent bg-closed-soft text-closed'
       : 'border border-line bg-surface text-ink';
   const ring = today ? 'outline-2 outline-offset-1 outline-ink' : '';
-  const changed = 'override' in info && info.override && !selected ? 'border-dashed !border-ink' : '';
+  const changed = !visitor && 'override' in info && info.override && !selected ? 'border-dashed !border-ink' : '';
   const dim = muted && !selected && info.kind !== 'closure' ? 'opacity-45' : '';
 
   if (!lg) {
@@ -151,19 +154,7 @@ function DayCell({
     );
   }
 
-  const small = selected
-    ? '선택'
-    : info.kind === 'open'
-      ? info.override
-        ? '진료로 바꿈'
-        : info.holidayWeek
-          ? '진료'
-          : ''
-      : info.kind === 'regular'
-        ? info.override
-          ? '휴진으로 바꿈'
-          : '정기 휴진'
-        : info.label;
+  const small = visitor ? visitorLabel(info) : selected ? '선택' : adminLabel(info);
   return (
     <span
       aria-hidden="true"
@@ -218,6 +209,7 @@ export function WeekCalendar({ start, end, closures, today }: { start: string; e
                         selected={false}
                         today={d === today}
                         muted={false}
+                        visitor
                       />
                     </span>
                   </td>
@@ -229,6 +221,20 @@ export function WeekCalendar({ start, end, closures, today }: { start: string; e
       </table>
     </div>
   );
+}
+
+/** 원장님 달력의 작은 글씨: 날짜만 바꾼 날은 '진료로 바꿈' / '휴진으로 바꿈' */
+function adminLabel(info: DayInfo) {
+  if (info.kind === 'open') return info.override ? '진료로 바꿈' : info.holidayWeek ? '진료' : '';
+  if (info.kind === 'regular') return info.override ? '휴진으로 바꿈' : '정기 휴진';
+  return info.label;
+}
+
+/** 방문자에게 보일 작은 글씨: 바꾼 날도 그냥 '진료' / '휴진' */
+function visitorLabel(info: DayInfo) {
+  if (info.kind === 'open') return info.override || info.holidayWeek ? '진료' : '';
+  if (info.kind === 'regular') return info.override ? '휴진' : '정기 휴진';
+  return info.label;
 }
 
 /** 달력 아래 범례 */
