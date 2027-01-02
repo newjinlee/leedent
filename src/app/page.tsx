@@ -176,7 +176,7 @@ function Hero({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }
 function Doctor({ content }: { content: SiteContent }) {
   const { doctor } = clinic;
   return (
-    <section aria-labelledby="doctor-title" className="section-y border-y border-line bg-surface">
+    <section aria-labelledby="doctor-title" className="section-y border-t border-line bg-surface">
       <Container className="grid gap-10 md:grid-cols-12 md:gap-12 lg:gap-16">
         <div className="md:col-span-5 lg:col-span-5">
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[26rem] overflow-hidden rounded-3xl border border-line bg-metal md:max-w-none">
@@ -225,7 +225,7 @@ function Doctor({ content }: { content: SiteContent }) {
 /* ───────── 02 고민별로 찾기 ───────── */
 function Concerns() {
   return (
-    <section aria-labelledby="concern-title" className="section-y scroll-mt-20">
+    <section aria-labelledby="concern-title" className="section-y scroll-mt-20 border-t border-line">
       <Container>
         <SectionHeader
           index="02"
@@ -245,7 +245,7 @@ function Concerns() {
 function Principles({ content }: { content: SiteContent }) {
   const band = 'PROSTHODONTICS · SINCE 2002 · 보철과 전문의 · ';
   return (
-    <section aria-labelledby="principles-title" className="section-y relative overflow-hidden border-b border-line bg-paper">
+    <section aria-labelledby="principles-title" className="section-y relative overflow-hidden border-t border-line bg-paper">
       {/* 큰 외곽선 글자 (장식, 60초에 한 바퀴, 움직임 줄이기 설정이면 멈춤) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[58%] -translate-y-1/2 overflow-hidden select-none">
         <div className="animate-marquee flex w-max text-[5.5rem] leading-none font-extrabold tracking-[-0.02em] whitespace-nowrap text-brand opacity-[0.07] md:text-[8rem] lg:text-[10.5rem]">
@@ -309,7 +309,7 @@ function Principles({ content }: { content: SiteContent }) {
 /* ───────── 03 진료과목 ───────── */
 function Treatments({ content }: { content: SiteContent }) {
   return (
-    <section aria-labelledby="treatments-title" className="section-y">
+    <section aria-labelledby="treatments-title" className="section-y border-t border-line">
       <Container>
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeader
@@ -365,7 +365,7 @@ function Equipment({ content }: { content: SiteContent }) {
   if (!items.length) return null;
   const single = items.length === 1;
   return (
-    <section aria-labelledby="equipment-title" className="section-y border-y border-line bg-surface">
+    <section aria-labelledby="equipment-title" className="section-y border-t border-line bg-surface">
       <Container>
         <SectionHeader index="04" label="진료 장비" id="equipment-title" title="진료에 쓰는 장비" />
         <ul className={`mt-12 grid gap-4 ${single ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
@@ -427,7 +427,7 @@ function Visit({ content }: { content: SiteContent }) {
   const holidaySwap = content.schedule.holidayWeekOpen && [1, 2, 3, 4, 5].some((i) => content.hours[i].closed) ? '공휴일 대체 진료' : '';
   const visitTitle = [satLine, holidaySwap].filter(Boolean).join(' · ') || hours.closedTitle;
   return (
-    <section aria-labelledby="visit-title" className="section-y">
+    <section aria-labelledby="visit-title" className="section-y border-t border-line">
       <Container>
         <SectionHeader
           index="06"
