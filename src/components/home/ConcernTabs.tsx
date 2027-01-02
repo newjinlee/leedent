@@ -91,8 +91,8 @@ export default function ConcernTabs() {
       >
         <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-metal opacity-50 blur-2xl" />
         <div className="relative">
-          <p className="text-eyebrow text-brand-deep">{c.question}</p>
-          <h3 className="mt-3 text-h2">{c.title}</h3>
+          {/* 고른 질문은 왼쪽에 이미 보여서, 패널은 답(제목)부터 */}
+          <h3 className="text-h2">{c.title}</h3>
           <p className="mt-4 text-body text-ink-muted">{c.body}</p>
 
           <h4 className="mt-8 text-[1rem] font-bold">진료실에서 먼저 확인하는 것</h4>
@@ -116,19 +116,38 @@ export default function ConcernTabs() {
             </p>
           )}
 
-          <div className="mt-8 flex flex-wrap gap-2 border-t border-line pt-6">
-            <span className="mr-1 self-center text-caption text-ink-muted">관련 진료</span>
-            {c.related.map((r) => (
-              <Link
-                key={r.slug + r.label}
-                href={`/treatments/${r.slug}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[0.9375rem] font-semibold hover:border-ink"
-              >
-                {r.label}
-                <Icon name="arrow-right" size={16} />
-              </Link>
-            ))}
-          </div>
+          {/* 다음 행동: 첫 진료는 남색 글자 링크로 크게, 나머지는 작은 칩 */}
+          {(() => {
+            const [first, ...rest] = c.related;
+            return (
+              <div className="mt-8 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                {first && (
+                  <Link
+                    href={`/treatments/${first.slug}`}
+                    className="group inline-flex min-h-11 items-center gap-2 text-[1.125rem] font-bold text-brand underline-offset-4 hover:underline"
+                  >
+                    {first.label} 자세히 보기
+                    <Icon name="arrow-right" size={20} className="transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                )}
+                {rest.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="mr-1 text-caption text-ink-muted">함께 보기</span>
+                    {rest.map((r) => (
+                      <Link
+                        key={r.slug + r.label}
+                        href={`/treatments/${r.slug}`}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[0.9375rem] font-semibold hover:border-ink"
+                      >
+                        {r.label}
+                        <Icon name="arrow-right" size={16} />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>
