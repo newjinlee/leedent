@@ -68,7 +68,8 @@ export type MonthNotice = {
 };
 
 /** 첫 화면 '진료 장비' 한 칸: 사진(둘러보기 사진 id) + 환자에게 좋은 점 한 줄. 이름은 사진 이름표 */
-export type EquipmentItem = { photoId: string; body: string };
+/** 진료 장비 하나: 대표 사진 + 같은 장비의 사진 더(최대 1장) + 설명 */
+export type EquipmentItem = { photoId: string; more: string[]; body: string };
 
 export type SiteContent = {
   hours: HoursDay[];
@@ -145,7 +146,9 @@ export const LIMITS = {
   monthNoticeMessage: 120,
   heroSlides: 5,
   equipment: 6,
-  equipmentBody: 60,
+  equipmentBody: 200,
+  /** 장비 하나에 사진 몇 장까지 (대표 포함) */
+  equipmentPhotos: 2,
   overrides: 400,
 } as const;
 
@@ -349,14 +352,27 @@ function equipmentOf(v: unknown): EquipmentItem[] | null {
     const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
     if (typeof o.photoId !== 'string' || !PHOTO_ID.test(o.photoId) || seen.has(o.photoId)) continue;
     seen.add(o.photoId);
-    out.push({ photoId: o.photoId, body: str(o.body, LIMITS.equipmentBody, { allowEmpty: true }) ?? '' });
+    // 같은 사진이 두 장비에 겹치지 않게
+    const more = (Array.isArray(o.more) ? o.more : [])
+      .filter((m): m is string => typeof m === 'string' && PHOTO_ID.test(m) && !seen.has(m))
+      .slice(0, LIMITS.equipmentPhotos - 1);
+    more.forEach((m) => seen.add(m));
+    out.push({ photoId: o.photoId, more, body: str(o.body, LIMITS.equipmentBody, { allowEmpty: true }) ?? '' });
   }
   return out.slice(0, LIMITS.equipment);
 }
 
-/** 장비 사진 이름표에서 '환자에게 좋은 점' 기본 문구 (원장님이 비워 두면 이걸 보여줘요) */
+/**
+ * 장비 사진 이름표에서 기본 설명 (원장님이 비워 두면 이걸 보여줘요).
+ * 첫 문장은 보철과 전문의가 보는 쓰임, 둘째 문장은 환자분이 알기 쉬운 설명.
+ */
 export function equipmentDefaultBody(caption: string) {
-  if (/CT|씨티/i.test(caption)) return '잇몸뼈의 높이와 폭, 신경 위치를 3차원으로 확인합니다.';
+  if (/CT|씨티/i.test(caption))
+    return '파노라마·CBCT 촬영으로 치근단 병소와 매복 사랑니의 신경 근접도까지 진단합니다. 잇몸뼈의 높이와 폭, 신경 위치를 3차원으로 확인해 임플란트와 발치 계획을 미리 세웁니다.';
+  if (/자극기|저주파|P-?702/i.test(caption))
+    return '저작근의 과긴장과 통증을 줄여 보철 교합 조정 전후 하악 위치를 안정시킵니다. 약한 저주파 자극으로 뭉친 턱 근육을 풀어, 턱이 아프거나 입을 벌리기 불편한 증상을 덜어 줍니다.';
+  if (/레이저|laser|K2/i.test(caption))
+    return '레이저 치은절제로 크라운 변연을 노출해 정밀 인상을 돕고, 출혈을 줄여 시야를 확보합니다. 잇몸을 자르면서 바로 지혈해, 씌우기 전 잇몸 다듬기와 임플란트 잇몸 수술을 깔끔하게 마칩니다.';
   if (/스캐너|구강\s*스캔/.test(caption)) return '본 뜨는 재료 없이 입안을 3차원으로 촬영합니다.';
   if (/엔진|모터/.test(caption)) return '임플란트를 심을 때 회전 속도와 힘을 세밀하게 조절합니다.';
   if (/미백/.test(caption)) return '치아 미백에 쓰는 장비입니다.';
@@ -364,7 +380,7 @@ export function equipmentDefaultBody(caption: string) {
 }
 
 /** 장비로 볼 사진인지 (자동일 때) */
-export const isEquipmentCaption = (caption: string) => /CT|씨티|스캐너|엔진|미백기/i.test(caption);
+export const isEquipmentCaption = (caption: string) => /CT|씨티|자극기|저주파|레이저|laser|스캐너|엔진|미백기/i.test(caption);
 
 export function sanitizeContent(raw: unknown): SiteContent {
   const d = DEFAULT_CONTENT;

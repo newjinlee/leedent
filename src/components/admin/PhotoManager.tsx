@@ -290,9 +290,12 @@ export default function PhotoManager({ user }: { user: User }) {
   const slides = site ? slideIds(site, pics) : [];
   const equip = site ? equipmentList(site, pics) : [];
   const bodyOf = new Map((site?.equipment ?? []).map((e) => [e.photoId, e.body]));
+  /** 장비의 두 번째 사진 → 어느 장비 사진인지 */
+  const extraOwner = new Map(equip.flatMap((e) => e.more.map((m) => [m, e] as const)));
   const [roleBusy, setRoleBusy] = useState(false);
 
-  const saveRoles = async (nextSlides: string[], nextEquip: { photoId: string; body: string }[], text: string) => {
+  type Equip = { photoId: string; more: string[]; body: string };
+  const saveRoles = async (nextSlides: string[], nextEquip: Equip[], text: string) => {
     if (!items) return;
     const order = new Map(items.map((p, i) => [p.id, i]));
     const byOrder = (a: string, b: string) => (order.get(a) ?? 0) - (order.get(b) ?? 0);
@@ -312,14 +315,16 @@ export default function PhotoManager({ user }: { user: User }) {
     }
   };
 
-  const currentEquip = () => equip.map((e) => ({ photoId: e.photoId, body: bodyOf.get(e.photoId) ?? '' }));
+  const currentEquip = (): Equip[] => equip.map((e) => ({ photoId: e.photoId, more: e.more, body: bodyOf.get(e.photoId) ?? '' }));
+  /** 어떤 장비의 두 번째 사진이었다면 거기서 빼기 */
+  const withoutExtra = (list: Equip[], id: string) => list.map((e) => ({ ...e, more: e.more.filter((m) => m !== id) }));
 
   const toggleSlide = (p: Photo) => {
     if (slides.includes(p.id)) return saveRoles(slides.filter((x) => x !== p.id), currentEquip(), '첫 화면 슬라이드에서 뺐습니다. 1분 안에 반영됩니다.');
     if (slides.length >= LIMITS.heroSlides) return setError(`첫 화면 슬라이드는 아트월 다음에 ${LIMITS.heroSlides}장까지예요. 다른 사진을 먼저 빼 주세요.`);
     return saveRoles(
       [...slides, p.id],
-      currentEquip().filter((e) => e.photoId !== p.id),
+      withoutExtra(currentEquip().filter((e) => e.photoId !== p.id), p.id),
       '첫 화면 슬라이드에 넣었습니다. 1분 안에 반영됩니다.',
     );
   };
@@ -328,8 +333,23 @@ export default function PhotoManager({ user }: { user: User }) {
     const now = currentEquip();
     if (now.some((e) => e.photoId === p.id)) return saveRoles(slides, now.filter((e) => e.photoId !== p.id), '진료 장비에서 뺐습니다. 1분 안에 반영됩니다.');
     if (now.length >= LIMITS.equipment) return setError(`진료 장비는 ${LIMITS.equipment}개까지예요.`);
-    return saveRoles(slides.filter((x) => x !== p.id), [...now, { photoId: p.id, body: '' }], '진료 장비에 넣었습니다. 사진 이름표에 장비 이름을 적어 주세요.');
+    return saveRoles(
+      slides.filter((x) => x !== p.id),
+      [...withoutExtra(now, p.id), { photoId: p.id, more: [], body: '' }],
+      '진료 장비에 넣었습니다. 사진 이름표에 장비 이름을 적어 주세요.',
+    );
   };
+
+  /** 같은 장비의 두 번째 사진 고르기 (빈 값이면 빼기) */
+  const setExtra = (p: Photo, id: string) => {
+    const now = withoutExtra(currentEquip(), id).map((e) => (e.photoId === p.id ? { ...e, more: id ? [id] : [] } : e));
+    return saveRoles(
+      slides.filter((x) => x !== id),
+      now,
+      id ? '두 번째 사진을 넣었습니다. 1분 안에 반영됩니다.' : '두 번째 사진을 뺐습니다. 1분 안에 반영됩니다.',
+    );
+  };
+  const removeExtra = (id: string) => saveRoles(slides, withoutExtra(currentEquip(), id), '장비 사진에서 뺐습니다. 1분 안에 반영됩니다.');
 
   const saveBody = (p: Photo, body: string) => {
     const v = body.trim().slice(0, LIMITS.equipmentBody);
@@ -344,6 +364,17 @@ export default function PhotoManager({ user }: { user: User }) {
   const footer = (p: Photo) => {
     const isSlide = slides.includes(p.id);
     const isEquip = equip.some((e) => e.photoId === p.id);
+    const owner = extraOwner.get(p.id);
+    if (owner) {
+      return (
+        <button type="button" aria-pressed disabled={!site || roleBusy} onClick={() => removeExtra(p.id)} className={`${roleChip} w-full`}>
+          ✓ {owner.name} 2번째 사진 (누르면 빼기)
+        </button>
+      );
+    }
+    // 두 번째 사진 후보: 슬라이드·장비로 쓰지 않는 사진
+    const candidates = (items ?? []).filter((c) => c.id !== p.id && !slides.includes(c.id) && !equip.some((e) => e.photoId === c.id) && !extraOwner.has(c.id));
+    const mine = equip.find((e) => e.photoId === p.id)?.more[0] ?? '';
     return (
       <div>
         <div className="flex gap-1.5">
@@ -355,19 +386,38 @@ export default function PhotoManager({ user }: { user: User }) {
           </button>
         </div>
         {isEquip && (
-          <label className="mt-2 block text-[0.8125rem] font-semibold">
-            환자에게 좋은 점 한 줄
-            <input
-              key={`${p.id}-${bodyOf.get(p.id) ?? ''}`}
-              defaultValue={bodyOf.get(p.id) ?? ''}
-              maxLength={LIMITS.equipmentBody}
-              placeholder={equipmentDefaultBody(p.caption) || '예: 본 뜨는 재료 없이 입안을 촬영합니다.'}
-              onBlur={(e) => saveBody(p, e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-              className={`${inputCls} mt-1 min-h-11 text-[0.9375rem]`}
-            />
-            <span className="mt-1 block font-normal text-ink-muted">비워 두면 흐린 글씨(예시)가 그대로 보여요. 장비 이름은 사진 이름표에 적어요.</span>
-          </label>
+          <>
+            <label className="mt-2 block text-[0.8125rem] font-semibold">
+              같은 장비 사진 한 장 더
+              <select
+                value={mine}
+                disabled={!site || roleBusy}
+                onChange={(e) => setExtra(p, e.target.value)}
+                className={`${inputCls} mt-1 min-h-11 text-[0.9375rem]`}
+              >
+                <option value="">없음 (사진 1장)</option>
+                {mine && <option value={mine}>{(items ?? []).find((c) => c.id === mine)?.caption || '선택한 사진'}</option>}
+                {candidates.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.caption || `${(items ?? []).indexOf(c) + 1}번 사진`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="mt-2 block text-[0.8125rem] font-semibold">
+              장비 설명 <span className="font-normal text-ink-muted">({LIMITS.equipmentBody}자까지)</span>
+              <textarea
+                key={`${p.id}-${bodyOf.get(p.id) ?? ''}`}
+                defaultValue={bodyOf.get(p.id) ?? ''}
+                maxLength={LIMITS.equipmentBody}
+                rows={5}
+                placeholder={equipmentDefaultBody(p.caption) || '예: 본 뜨는 재료 없이 입안을 촬영합니다.'}
+                onBlur={(e) => saveBody(p, e.target.value)}
+                className={`${inputCls} mt-1 min-h-28 py-2 text-[0.9375rem] leading-relaxed`}
+              />
+              <span className="mt-1 block font-normal text-ink-muted">비워 두면 흐린 글씨(예시)가 그대로 보여요. 장비 이름은 사진 이름표에 적어요.</span>
+            </label>
+          </>
         )}
       </div>
     );

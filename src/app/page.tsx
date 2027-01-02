@@ -353,7 +353,7 @@ function Treatments({ content }: { content: SiteContent }) {
   );
 }
 
-/* ───────── 04 진료 장비: 원장님이 실제로 쓰는 장비 (사진 + 이름 + 환자에게 좋은 점 한 줄) ───────── */
+/* ───────── 04 진료 장비: 원장님이 실제로 쓰는 장비 (사진 1~2장 + 이름 + 설명: 전문의 관점 → 쉬운 설명) ───────── */
 function Equipment({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }) {
   const byId = new Map(photos.map((p) => [p.id, p]));
   const items = equipmentList(content, photos);
@@ -371,14 +371,30 @@ function Equipment({ content, photos }: { content: SiteContent; photos: ShowPhot
         </div>
         <ul className={`mt-12 grid gap-4 ${single ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
           {items.map((e) => {
-            const photo = byId.get(e.photoId)!;
+            const pics = e.photoIds.map((id) => byId.get(id)!);
             return (
               <li
                 key={e.photoId}
                 className={`overflow-hidden rounded-2xl border border-line bg-surface ${single ? 'md:grid md:grid-cols-[1.25fr_1fr]' : ''}`}
               >
-                <div className="relative aspect-[4/3]">
-                  <PhotoImage photo={photo} sizes={single ? '(min-width: 768px) 55vw, 100vw' : '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'} />
+                {/* 사진 2장이면 나란히 (넓은 카드는 가로로 길게, 글 칸과 높이를 맞춰요) */}
+                <div
+                  className={`relative aspect-[4/3] ${
+                    pics.length > 1 ? `grid grid-cols-2 gap-0.5 bg-line ${single ? 'md:aspect-auto md:min-h-[22rem]' : ''}` : ''
+                  }`}
+                >
+                  {pics.map((pic) => (
+                    <div key={pic.id} className="relative">
+                      <PhotoImage
+                        photo={pic}
+                        sizes={
+                          single
+                            ? `(min-width: 768px) ${pics.length > 1 ? 28 : 55}vw, ${pics.length > 1 ? 50 : 100}vw`
+                            : `(min-width: 1024px) ${pics.length > 1 ? 17 : 33}vw, (min-width: 640px) ${pics.length > 1 ? 25 : 50}vw, ${pics.length > 1 ? 50 : 100}vw`
+                        }
+                      />
+                    </div>
+                  ))}
                 </div>
                 <div className={`p-6 ${single ? 'md:flex md:flex-col md:justify-center md:p-10' : ''}`}>
                   <h3 className="text-h3 font-bold">{e.name}</h3>
