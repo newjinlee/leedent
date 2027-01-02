@@ -120,3 +120,26 @@ export function dayAria(ymd: string, info: DayInfo) {
               : '진료';
   return `${head}, ${tail}`;
 }
+
+/** 휴진 기간이 걸친 주(일~토)들. 주가 max 개보다 많으면 null (그땐 한 달 달력으로) */
+export function weekRows(start: string, end: string, max = 3): string[][] | null {
+  let d = addDays(start, -dayOfYmd(start));
+  const rows: string[][] = [];
+  while (d <= end) {
+    rows.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)));
+    if (rows.length > max) return null;
+    d = addDays(d, 7);
+  }
+  return rows;
+}
+
+/** 휴진이 끝난 뒤 처음 진료하는 날과 시작 시간 (정기 휴진·공휴일·다른 휴진은 건너뛰어요) */
+export function reopenAfter(end: string, closures: readonly Closure[], rows?: readonly DayHours[], schedule?: ScheduleRules) {
+  for (let i = 1; i <= 60; i++) {
+    const ymd = addDays(end, i);
+    const row = rowForDate(ymd, rows, schedule);
+    if (row.closed || closureOn(ymd, closures)) continue;
+    return { ymd, open: row.open };
+  }
+  return null;
+}

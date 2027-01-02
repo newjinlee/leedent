@@ -3,30 +3,41 @@
 import { useEffect, useRef, useState } from 'react';
 import { notices, type Notice } from '@/data/notices';
 import { popupRange, popupText, type Closure } from '@/lib/closures';
-import { monthsBetween } from '@/lib/closure-calendar';
-import { kstDate } from '@/lib/dates';
+import { monthsBetween, reopenAfter, weekRows } from '@/lib/closure-calendar';
+import { addDays, formatKoreanDate, kstDate } from '@/lib/dates';
+import { speakTime } from '@/lib/clinic-status';
 import { useClosures } from '@/components/common/ClosuresProvider';
 import { useSiteContent } from '@/components/common/SiteContentProvider';
 import { buildMonthNotice, monthNoticeActive, type NoticeSection } from '@/lib/month-notice';
-import MonthCalendar, { CalendarLegend } from '@/components/common/MonthCalendar';
+import MonthCalendar, { CalendarLegend, WeekCalendar } from '@/components/common/MonthCalendar';
 
 const HIDE_KEY = (id: string) => `leedent-notice-hide-${id}`;
 
-/** 팝업 한 건. 휴진 공지면 calendar 에 휴진 기간이 들어 있어 그 달 달력을 같이 보여줘요 */
-export type PopupNotice = Notice & { calendar?: { start: string; end: string }; sections?: NoticeSection[] };
+/**
+ * 팝업 한 건.
+ * - calendar: 그 달 전체 달력 (월별 진료 안내)
+ * - week: 휴진 기간 → 그 주(일~토)만 + '언제부터 다시 진료' (휴진 안내)
+ */
+export type PopupNotice = Notice & { calendar?: { start: string; end: string }; week?: { start: string; end: string }; sections?: NoticeSection[] };
+
+/** 휴진이 이만큼 가까우면(또는 휴진 중이면) 월별 진료 안내보다 휴진 안내를 먼저 띄워요 */
+const URGENT_DAYS = 7;
 
 /** 임시 휴진 → 팝업 공지: 원장님이 정한 팝업 기간 (기본: 휴진 14일 전 ~ 마지막 날) */
 export function closureNotice(c: Closure): PopupNotice | null {
   const range = popupRange(c);
   if (!range) return null;
-  return { id: `closure-${c.id}`, ...popupText(c), startDate: range.start, endDate: range.end, calendar: { start: c.start, end: c.end } };
+  return { id: `closure-${c.id}`, ...popupText(c), startDate: range.start, endDate: range.end, week: { start: c.start, end: c.end } };
 }
 
 function findActiveNotice(closures: readonly Closure[], month: PopupNotice | null): PopupNotice | null {
   const today = kstDate();
   const fromClosures = closures.flatMap((c) => closureNotice(c) ?? []).sort((a, b) => a.endDate.localeCompare(b.endDate));
-  // 이번 달 진료 안내가 켜져 있으면 먼저 (이번 달 휴진·다음 달 휴진 공지까지 안에 담겨 있어요)
-  for (const n of [...(month ? [month] : []), ...fromClosures, ...notices] as PopupNotice[]) {
+  // 순서: ① 7일 안으로 다가온(또는 진행 중인) 휴진 ② 월별 진료 안내 ③ 나머지 휴진 ④ 코드 공지. 한 번에 하나만 띄워요
+  const soon = addDays(today, URGENT_DAYS);
+  const urgent = fromClosures.filter((n) => n.week && n.week.start <= soon);
+  const later = fromClosures.filter((n) => !urgent.includes(n));
+  for (const n of [...urgent, ...(month ? [month] : []), ...later, ...notices] as PopupNotice[]) {
     if (n.startDate > today || n.endDate < today) continue;
     try {
       if (localStorage.getItem(HIDE_KEY(n.id)) === today) continue;
@@ -101,7 +112,12 @@ export function NoticeDialog({
     dialogRef.current?.close();
   };
 
-  const months = notice.calendar ? monthsBetween(notice.calendar.start, notice.calendar.end) : [];
+  const site = useSiteContent();
+  // 휴진 안내: 그 주만 (3주보다 길면 한 달 달력으로)
+  const week = notice.week && weekRows(notice.week.start, notice.week.end) ? notice.week : null;
+  const monthRange = notice.calendar ?? (notice.week && !week ? notice.week : null);
+  const months = monthRange ? monthsBetween(monthRange.start, monthRange.end) : [];
+  const reopen = notice.week ? reopenAfter(notice.week.end, closures, site.rows, site.schedule) : null;
 
   return (
     <dialog
@@ -130,6 +146,19 @@ export function NoticeDialog({
         )}
 
         {notice.body && <p className="mt-5 whitespace-pre-line text-body text-ink">{notice.body}</p>}
+
+        {/* 휴진 안내: '그럼 언제 가면 되지?' 먼저, 그 아래 그 주 달력 */}
+        {reopen && (
+          <p className="mt-3 text-[1.0625rem] font-bold text-brand">
+            {formatKoreanDate(reopen.ymd)} {speakTime(reopen.open)}부터 진료합니다.
+          </p>
+        )}
+        {week && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-line p-3 sm:p-4">
+            <WeekCalendar start={week.start} end={week.end} closures={closures} today={today} />
+            <CalendarLegend />
+          </div>
+        )}
 
         {notice.sections && (
           <dl className="mt-5 space-y-4">

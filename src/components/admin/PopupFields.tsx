@@ -153,7 +153,7 @@ export default function PopupFields({
                     ...preview,
                     startDate: value.start,
                     endDate: value.end,
-                    calendar: { start: closure.start, end: closure.end },
+                    week: { start: closure.start, end: closure.end },
                   }}
                   closures={[
                     ...otherClosures.filter((c) => c.id !== `draft` && !(c.start === closure.start && c.end === closure.end)),

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useSiteContent } from '@/components/common/SiteContentProvider';
-import { dayAria, dayInfo, monthGrid, type DayInfo } from '@/lib/closure-calendar';
+import { dayAria, dayInfo, monthGrid, weekRows, type DayInfo } from '@/lib/closure-calendar';
 import type { Closure } from '@/lib/closures';
 import type { DayHours } from '@/data/clinic';
 import type { ScheduleRules } from '@/lib/site-content';
@@ -120,6 +120,7 @@ function DayCell({
   selected,
   today,
   muted,
+  withMonth = false,
 }: {
   d: string;
   info: DayInfo;
@@ -127,8 +128,11 @@ function DayCell({
   selected: boolean;
   today: boolean;
   muted: boolean;
+  /** 주간 달력: 달이 바뀌는 1일은 '2/1'처럼 월도 */
+  withMonth?: boolean;
 }) {
-  const n = Number(d.slice(8));
+  const day = Number(d.slice(8));
+  const n = withMonth ? `${Number(d.slice(5, 7))}/${day}` : day;
   // 정기 휴진·공휴일·임시 휴진은 모두 '휴진' 한 가지로 (붉은 계열)
   const off = info.kind === 'closure' || info.kind === 'holiday' || info.kind === 'regular';
   const tone = selected
@@ -174,6 +178,61 @@ function DayCell({
         <span className="line-clamp-2 text-[0.6875rem] leading-tight font-semibold break-keep sm:text-[0.75rem]">{small}</span>
       )}
     </span>
+  );
+}
+
+/**
+ * 휴진 팝업용 주간 달력: 휴진이 걸친 주(일~토)만, 칸마다 '정기 휴진·겨울 휴가'처럼 이름까지.
+ * 3주보다 길면 한 달 달력으로 보여 줘요.
+ */
+export function WeekCalendar({ start, end, closures, today }: { start: string; end: string; closures: readonly Closure[]; today?: string }) {
+  const site = useSiteContent();
+  const weeks = weekRows(start, end);
+  if (!weeks) return null;
+  const first = weeks[0][0];
+  const last = weeks[weeks.length - 1][6];
+  const label = (ymd: string) => `${Number(ymd.slice(0, 4))}년 ${Number(ymd.slice(5, 7))}월`;
+  const title = first.slice(0, 7) === last.slice(0, 7) ? label(first) : `${label(first)} ~ ${Number(last.slice(5, 7))}월`;
+  return (
+    <div>
+      <p className="text-center text-[1rem] font-bold tabular">{title}</p>
+      <table className="mt-2 w-full table-fixed border-separate border-spacing-1">
+        <caption className="sr-only">휴진 주간 달력</caption>
+        <thead>
+          <tr>
+            {WEEK.map((w, i) => (
+              <th key={w} scope="col" className={`pb-1 text-center text-[0.75rem] font-semibold ${i === 0 ? 'text-closed' : 'text-ink-muted'}`}>
+                {w}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week, wi) => (
+            <tr key={wi}>
+              {week.map((d, di) => {
+                const info = dayInfo(d, closures, site.rows, site.schedule);
+                return (
+                  <td key={d} className="p-0 align-top">
+                    <span role="img" aria-label={dayAria(d, info) + (d === today ? ', 오늘' : '')} className="block">
+                      <DayCell
+                        d={d}
+                        info={info}
+                        lg
+                        selected={false}
+                        today={d === today}
+                        muted={false}
+                        withMonth={d.endsWith('-01') && !(wi === 0 && di === 0)}
+                      />
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

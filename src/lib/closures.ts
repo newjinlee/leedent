@@ -35,7 +35,8 @@ export function popupRange(c: Pick<Closure, 'start' | 'end' | 'popupStart' | 'po
 export function popupText(c: Pick<Closure, 'start' | 'end' | 'reason' | 'note'>) {
   return {
     title: `${c.reason} 휴진 안내`,
-    body: `${formatRange(c.start, c.end)} 휴진합니다.${c.note ? `\n${c.note}` : ''}\n진료에 참고해 주세요.`,
+    // 다시 진료하는 날은 팝업에서 그 주 달력과 함께 따로 보여 줘요
+    body: `${formatRange(c.start, c.end)} 휴진합니다.${c.note ? `\n${c.note}` : ''}`,
   };
 }
 
