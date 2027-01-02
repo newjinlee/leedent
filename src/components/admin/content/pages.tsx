@@ -49,6 +49,11 @@ function Tag({ children }: { children: ReactNode }) {
 
 const pad = 'px-5 py-10 @3xl:px-10 @3xl:py-14';
 
+/** 칸을 눌렀을 때만 보이는 안내: 감싼 곳에 group/hint 를 달고, 그 안의 글자 칸을 누르면 나타나요 */
+function Hint({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <p className={`hidden text-[0.8125rem] text-ink-muted group-focus-within/hint:block ${className}`}>{children}</p>;
+}
+
 /* ───────── 첫 화면 ───────── */
 function HomePage({ d, set }: Props) {
   return (
@@ -83,9 +88,9 @@ function HomePage({ d, set }: Props) {
                   error={heroTitleError(d.hero.title)}
                   max={LIMITS.heroTitleLine * LIMITS.heroTitleLines + 1}
                   onChange={(v) => set((x) => void (x.hero.title = v))}
+                  hint={`두 줄까지, 한 줄에 ${LIMITS.heroTitleLine}자. 줄을 바꾸면 PC에서 그 자리에서 줄이 바뀌어요.`}
                 />
               </div>
-              <p className="mt-1 text-[0.8125rem] text-ink-muted">두 줄까지, 한 줄에 {LIMITS.heroTitleLine}자. 줄을 바꾸면 PC에서 그 자리에서 줄이 바뀌어요.</p>
               <div className="mt-5 text-body text-ink-muted">
                 <Editable label="한 줄 소개" multiline max={LIMITS.heroLead} value={d.hero.lead} onChange={(v) => set((x) => void (x.hero.lead = v))} />
               </div>
@@ -135,8 +140,9 @@ function HomePage({ d, set }: Props) {
         </div>
 
         {/* 숫자로 보는 이종석치과 */}
-        <div className="mt-10">
-          <Tag>숫자 띠 · 사실만, 기준 연도나 조건을 함께 적어 주세요</Tag>
+        <div className="group/hint mt-10">
+          <Tag>숫자 띠</Tag>
+          <Hint className="mb-3">사실만, 기준 연도나 조건을 함께 적어 주세요.</Hint>
           <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
             <EditablePairs
               value={d.facts.map((f) => ({ title: f.value, body: f.label }))}
@@ -252,7 +258,7 @@ function DoctorPage({ d, set }: Props) {
 /* ───────── 진료 원칙 (첫 화면 05) ───────── */
 function PrinciplesPage({ d, set }: Props) {
   return (
-    <section className={`relative overflow-hidden border-y border-line bg-paper ${pad}`}>
+    <section className={`group/hint relative overflow-hidden border-y border-line bg-paper ${pad}`}>
       <div className="relative">
         <p className="text-eyebrow text-brand-deep">05 · 진료 원칙</p>
         <p className="mt-3 text-h2">이렇게 진료합니다</p>
@@ -276,7 +282,7 @@ function PrinciplesPage({ d, set }: Props) {
             )}
           />
         </div>
-        <p className="mt-6 text-[0.8125rem] text-ink-muted">원칙은 3가지로 정해져 있어요 (화면 배치 때문에).</p>
+        <Hint className="mt-6">원칙은 3가지로 정해져 있어요 (화면 배치 때문에).</Hint>
       </div>
     </section>
   );
@@ -286,8 +292,9 @@ function PrinciplesPage({ d, set }: Props) {
 function ProsthodontistCard({ d, set }: Props) {
   const x = d.prosthodontist;
   return (
-    <div>
-      <Tag>치과보철과 전문의란 · 첫 화면 01 · 보철 진료 · 원장 소개에 같은 글이 나와요</Tag>
+    <div className="group/hint">
+      <Tag>치과보철과 전문의란</Tag>
+      <Hint className="mb-3">첫 화면 01 · 보철 진료 · 원장 소개 페이지에 같은 글이 나와요.</Hint>
       <div className="rounded-2xl border border-line bg-surface p-6 @3xl:p-8">
         <p className="text-h2">치과보철과 전문의란?</p>
         <div className="mt-3 text-body text-ink-muted">
@@ -336,9 +343,15 @@ function ProsthodontistCard({ d, set }: Props) {
           <div>
             <p className="text-[1.0625rem] font-bold">{clinic.doctor.name} 원장</p>
             <div className="mt-3 text-body text-ink-muted">
-              <Editable label="원장 한 줄" multiline max={LIMITS.prosDoctorLine} value={x.doctorLine} onChange={(v) => set((c) => void (c.prosthodontist.doctorLine = v))} />
+              <Editable
+                label="원장 한 줄"
+                multiline
+                max={LIMITS.prosDoctorLine}
+                value={x.doctorLine}
+                onChange={(v) => set((c) => void (c.prosthodontist.doctorLine = v))}
+                hint="보철 진료 · 원장 소개 페이지에만 나와요."
+              />
             </div>
-            <p className="mt-1 text-[0.8125rem] text-ink-muted">보철 진료 · 원장 소개 페이지에만 나와요.</p>
           </div>
         </div>
       </div>
@@ -349,10 +362,10 @@ function ProsthodontistCard({ d, set }: Props) {
 /* ───────── 고민별로 찾기 (첫 화면 02): 4가지 고정, 관련 진료 링크는 고정 ───────── */
 function ConcernsPage({ d, set }: Props) {
   return (
-    <section className={`border-y border-line bg-surface ${pad}`}>
+    <section className={`group/hint border-y border-line bg-surface ${pad}`}>
       <p className="text-eyebrow text-brand-deep">02 · 고민별로 찾기</p>
       <p className="mt-3 text-h2">어떤 점이 불편하세요?</p>
-      <p className="mt-2 text-[0.8125rem] text-ink-muted">질문은 4가지로 정해져 있어요. 아래 &lsquo;관련 진료&rsquo; 버튼은 고정이에요.</p>
+      <Hint className="mt-2">질문은 4가지로 정해져 있어요. 아래 &lsquo;관련 진료&rsquo; 버튼은 고정이에요.</Hint>
       <div className="mt-8 space-y-6">
         {d.concerns.map((c, i) => (
           <div key={i} className="rounded-[1.75rem] border border-line bg-surface p-6 @3xl:p-10">
@@ -412,12 +425,12 @@ function ConcernsPage({ d, set }: Props) {
 /* ───────── 진료 장비 (첫 화면 04): 사진·이름은 고정, 설명만 ───────── */
 function EquipmentPage({ d, set }: Props) {
   return (
-    <section className={`border-y border-line bg-surface ${pad}`}>
+    <section className={`group/hint border-y border-line bg-surface ${pad}`}>
       <p className="text-eyebrow text-brand-deep">04 · 진료 장비</p>
       <p className="mt-3 text-h2">진료에 쓰는 장비</p>
-      <p className="mt-2 text-[0.8125rem] text-ink-muted">
+      <Hint className="mt-2">
         사진과 장비 이름은 고정이에요. 설명만 고칠 수 있어요 ({LIMITS.equipmentBody}자까지). 첫 문장은 전문적인 설명, 둘째 문장은 쉬운 설명으로 쓰면 좋아요.
-      </p>
+      </Hint>
       <div className="mt-8 grid gap-4">
         {equipment.map((e) => (
           <div key={e.slug} className="overflow-hidden rounded-2xl border border-line bg-surface @3xl:grid @3xl:grid-cols-[1fr_1.2fr]">
@@ -531,11 +544,11 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
       </section>
 
       {/* 종류 한눈에 보기 */}
-      <section className={`border-t border-line ${pad}`}>
+      <section className={`group/hint border-t border-line ${pad}`}>
         <p className="text-h2">{meta.label} 종류 한눈에 보기</p>
-        <p className="mt-2 text-[0.8125rem] text-ink-muted">
+        <Hint className="mt-2">
           제목에 크라운·인레이·브릿지·틀니·임플란트가 들어가면 그 그림이 같이 나와요. 비어 있으면 사이트에서 숨겨져요.
-        </p>
+        </Hint>
         <div className="mt-6 grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
           <EditablePairs
             value={t.kinds}
@@ -664,7 +677,7 @@ function TreatmentPage({ slug, d, set }: Props & { slug: TreatmentSlug }) {
 /* ───────── 진료 안내 · 치료 후 관리 ───────── */
 function AftercarePage({ d, set }: Props) {
   return (
-    <section className={pad}>
+    <section className={`group/hint ${pad}`}>
       <Tag>진료 안내 페이지</Tag>
       <p className="text-h2">치료 후 관리</p>
       <p className="mt-3 max-w-[40rem] text-body text-ink-muted">치료가 끝난 뒤에도 {clinic.doctor.name} 원장이 직접 점검합니다.</p>
@@ -686,7 +699,7 @@ function AftercarePage({ d, set }: Props) {
           )}
         />
       </div>
-      <p className="mt-4 text-[0.8125rem] text-ink-muted">직원 연락처 같은 개인 번호는 적지 말아 주세요.</p>
+      <Hint className="mt-4">직원 연락처 같은 개인 번호는 적지 말아 주세요.</Hint>
     </section>
   );
 }

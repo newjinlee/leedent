@@ -21,6 +21,7 @@ export function Editable({
   onEnter,
   onBackspaceEmpty,
   className = '',
+  hint,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -37,6 +38,8 @@ export function Editable({
   onEnter?: () => void;
   onBackspaceEmpty?: () => void;
   className?: string;
+  /** 칸을 눌렀을 때만 보이는 안내 (예: 두 줄까지, 한 줄에 22자) */
+  hint?: ReactNode;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const [focused, setFocused] = useState(false);
@@ -95,6 +98,7 @@ export function Editable({
       {(focused || err || warn.length > 0) && (
         <span className="mt-1 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-[0.8125rem] leading-snug font-normal tracking-normal not-italic">
           <span className="min-w-0">
+            {hint && focused && <span className="block opacity-70">{hint}</span>}
             {err && <span className="block font-semibold text-[#d4503c]">{err}</span>}
             {warn.length > 0 && <span className="block opacity-80">의료광고 주의: {warn.join(', ')}이 들어 있어요. 한 번 더 확인해 주세요.</span>}
           </span>
