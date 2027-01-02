@@ -4,7 +4,7 @@ import type { SiteContent } from '@/lib/site-content';
 
 /**
  * '치과보철과 전문의란?' 설명 (원장님과 상의 2027-01-01: 일반인이 보철과를 이해하기 쉽게).
- * 글은 원장님이 관리자 '콘텐츠 수정 → 치과보철과 전문의란?'에서 고쳐요 (site-content.ts prosthodontist).
+ * 글은 원장님이 관리자 '콘텐츠 수정 → 첫 화면 · 원장 소개'에서 고쳐요 (site-content.ts prosthodontist).
  * 수련 과정: 치과의사전문의의 수련 및 자격 인정 등에 관한 규정 제5조 (인턴 1년, 레지던트 3년).
  * 다른 치과의사와 비교하는 표현은 쓰지 않아요 (의료법 제56조 제2항 제4호).
  */
@@ -21,7 +21,8 @@ export default function ProsthodontistNote({ text, headingLevel = 2 }: { text: T
         {text.definition}
       </p>
 
-      <ol className="mt-8 grid gap-3 md:grid-cols-4">
+      {/* 단계 수는 원장님이 정해요 (1~6) → 칸 폭에 맞춰 한 줄에 */}
+      <ol className="mt-8 grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
         {text.path.map((p, i) => (
           <li key={p.title} className="relative rounded-xl border border-line bg-paper p-5">
             <p className="tabular text-[0.8125rem] font-semibold tracking-[0.04em] text-brand-deep">STEP {String(i + 1).padStart(2, '0')}</p>
@@ -83,9 +84,9 @@ export function ProsthodontistSummary({ text }: { text: Text }) {
               <span aria-hidden="true" className="tabular w-5 shrink-0 text-[0.8125rem] font-semibold text-ink-muted">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              {/* 3단계(레지던트)는 보철과 수련이라 남색으로 */}
-              <span className={`font-semibold ${i === 2 ? 'text-brand' : ''}`}>
-                {i === 2 && !p.title.includes('보철') ? `${p.title} (치과보철과)` : p.title}
+              {/* 레지던트(보철과 수련) 단계는 남색으로 */}
+              <span className={`font-semibold ${/레지던트|보철/.test(p.title) ? 'text-brand' : ''}`}>
+                {p.title.includes('레지던트') && !p.title.includes('보철') ? `${p.title} (치과보철과)` : p.title}
               </span>
             </li>
           ))}

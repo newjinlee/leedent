@@ -31,7 +31,7 @@ import { Editable } from './content/Editable';
  * 원장님 '사진' 탭: 두 칸 (최대 10장)
  *   1 전체 사진(둘러보기 페이지): 올리기·이름표·바꾸기·지우기, ◀ ▶ 또는 끌어서 자리 옮기기
  *   2 첫 화면 슬라이드: 로비 사인월 다음에 넣을 사진을 '고르기 창'에서 눌러 넣고, ▲ ▼ 로 순서
- * - 진료 장비(첫 화면 04)는 사진을 레포에 고정했어요 (src/data/equipment.ts). 설명만 '콘텐츠 수정 → 진료 장비'
+ * - 진료 장비(첫 화면 04)는 사진을 레포에 고정했어요 (src/data/equipment.ts). 설명만 '콘텐츠 수정 → 첫 화면'
  * - 슬라이드는 content/site 에 원장님이 정한 순서 그대로 저장 (고르기 전에는 자동, src/lib/home-media.ts)
  * - 저장하면 화면 아래에 잠깐 알림이 떠요
  * - 올릴 때 휴대폰에서 자동으로 줄여요 (긴 변 1600px + 목록용 800px, 합쳐서 1MB 이하)
@@ -284,7 +284,7 @@ export default function PhotoManager({ user }: { user: User }) {
   };
 
   // 사진마다 역할: 첫 화면 슬라이드 / 둘러보기에만. 고르기 전에는 자동 규칙(home-media.ts)
-  // (진료 장비 사진은 레포에 고정: src/data/equipment.ts, 설명은 '콘텐츠 수정 → 진료 장비')
+  // (진료 장비 사진은 레포에 고정: src/data/equipment.ts, 설명은 '콘텐츠 수정 → 첫 화면')
   const pics = (items ?? []).map((p) => ({ id: p.id, caption: p.caption }));
   const slides = site ? slideIds(site, pics) : [];
   const photoOf = new Map((items ?? []).map((p) => [p.id, p]));
@@ -402,7 +402,7 @@ export default function PhotoManager({ user }: { user: User }) {
             사진 <span className="tabular text-ink-muted">{count}/{MAX_PHOTOS}장</span>
           </h2>
           <p className="mt-1 text-[0.9375rem] text-ink-muted">
-            ① 사진을 올리고 → ② 첫 화면 슬라이드에 골라 넣어요. 진료 장비 사진은 고정이고, 설명은 &lsquo;콘텐츠 수정 → 진료 장비&rsquo;에서 고쳐요. 환자분 얼굴이 나온 사진은 올리지 마세요.
+            ① 사진을 올리고 → ② 첫 화면 슬라이드에 골라 넣어요. 진료 장비 사진은 고정이고, 설명은 &lsquo;콘텐츠 수정 → 첫 화면&rsquo;에서 고쳐요. 환자분 얼굴이 나온 사진은 올리지 마세요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

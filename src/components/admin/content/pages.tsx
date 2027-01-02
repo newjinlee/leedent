@@ -24,12 +24,17 @@ type Set = (fn: (d: SiteContent) => void) => void;
 type Props = { d: SiteContent; set: Set };
 
 export function PageCanvas({ id, d, set }: Props & { id: PageId }) {
-  if (id === 'home') return <HomePage d={d} set={set} />;
+  // 홈페이지는 한 페이지라 사이트 순서대로 한 화면에 (03 진료과목 설명은 각 진료과목에서, 06은 진료시간에서 자동)
+  if (id === 'home')
+    return (
+      <>
+        <HomePage d={d} set={set} />
+        <ConcernsPage d={d} set={set} />
+        <EquipmentPage d={d} set={set} />
+        <PrinciplesPage d={d} set={set} />
+      </>
+    );
   if (id === 'doctor') return <DoctorPage d={d} set={set} />;
-  if (id === 'principles') return <PrinciplesPage d={d} set={set} />;
-  if (id === 'equipment') return <EquipmentPage d={d} set={set} />;
-  if (id === 'prosthodontist') return <ProsthodontistPage d={d} set={set} />;
-  if (id === 'concerns') return <ConcernsPage d={d} set={set} />;
   if (id === 'aftercare') return <AftercarePage d={d} set={set} />;
   if (id === 'share') return <SharePage d={d} set={set} />;
   return <TreatmentPage slug={id.slice(2) as TreatmentSlug} d={d} set={set} />;
@@ -123,6 +128,10 @@ function HomePage({ d, set }: Props) {
               />
             </div>
           </div>
+        </div>
+
+        <div className="mt-10">
+          <ProsthodontistCard d={d} set={set} />
         </div>
 
         {/* 숫자로 보는 이종석치과 */}
@@ -231,6 +240,11 @@ function DoctorPage({ d, set }: Props) {
           </div>
         </div>
       </section>
+
+      {/* 원장 소개 페이지 아래쪽: 치과보철과 전문의란 */}
+      <section className={pad}>
+        <ProsthodontistCard d={d} set={set} />
+      </section>
     </div>
   );
 }
@@ -269,31 +283,36 @@ function PrinciplesPage({ d, set }: Props) {
 }
 
 /* ───────── 치과보철과 전문의란? (첫 화면 01 · 보철 진료 · 원장 소개 같은 글) ───────── */
-function ProsthodontistPage({ d, set }: Props) {
+function ProsthodontistCard({ d, set }: Props) {
   const x = d.prosthodontist;
   return (
-    <section className={`border-y border-line bg-surface ${pad}`}>
-      <Tag>첫 화면 01 · 보철 진료 · 원장 소개 페이지에 같은 글이 나와요</Tag>
+    <div>
+      <Tag>치과보철과 전문의란 · 첫 화면 01 · 보철 진료 · 원장 소개에 같은 글이 나와요</Tag>
       <div className="rounded-2xl border border-line bg-surface p-6 @3xl:p-8">
         <p className="text-h2">치과보철과 전문의란?</p>
         <div className="mt-3 text-body text-ink-muted">
           <Editable label="전문의란 설명" multiline max={LIMITS.prosDefinition} value={x.definition} onChange={(v) => set((c) => void (c.prosthodontist.definition = v))} />
         </div>
 
-        <p className="mt-8 text-[1.0625rem] font-bold">수련 과정 (4단계 고정)</p>
-        <ol className="mt-3 grid gap-3 @3xl:grid-cols-4">
-          {x.path.map((p, i) => (
-            <li key={i} className="rounded-xl border border-line bg-paper p-5">
-              <p className="tabular text-[0.8125rem] font-semibold tracking-[0.04em] text-brand-deep">STEP {String(i + 1).padStart(2, '0')}</p>
-              <div className="mt-2 text-[1.125rem] font-bold">
-                <Editable label={`${i + 1}단계 제목`} max={LIMITS.prosPathTitle} value={p.title} onChange={(v) => set((c) => void (c.prosthodontist.path[i].title = v))} />
+        <p className="mt-8 text-[1.0625rem] font-bold">수련 과정</p>
+        <div className="mt-3 grid gap-3 @3xl:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+          <EditablePairs
+            value={x.path}
+            onChange={(v) => set((c) => void (c.prosthodontist.path = v))}
+            itemName="단계"
+            titleMax={LIMITS.prosPathTitle}
+            bodyMax={LIMITS.prosPathBody}
+            maxItems={LIMITS.prosPaths}
+            render={(title, body, i, tools) => (
+              <div key={i} className="group rounded-xl border border-line bg-paper p-5">
+                <p className="tabular text-[0.8125rem] font-semibold tracking-[0.04em] text-brand-deep">STEP {String(i + 1).padStart(2, '0')}</p>
+                <div className="mt-2 text-[1.125rem] font-bold">{title}</div>
+                <div className="mt-1 text-[0.9375rem] leading-snug text-ink-muted">{body}</div>
+                <div className="mt-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</div>
               </div>
-              <div className="mt-1 text-[0.9375rem] leading-snug text-ink-muted">
-                <Editable label={`${i + 1}단계 설명`} multiline max={LIMITS.prosPathBody} value={p.body} onChange={(v) => set((c) => void (c.prosthodontist.path[i].body = v))} />
-              </div>
-            </li>
-          ))}
-        </ol>
+            )}
+          />
+        </div>
 
         <div className="mt-8 grid gap-6 @3xl:grid-cols-2 @3xl:gap-10">
           <div>
@@ -323,7 +342,7 @@ function ProsthodontistPage({ d, set }: Props) {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 

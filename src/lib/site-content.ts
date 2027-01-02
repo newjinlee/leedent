@@ -99,7 +99,7 @@ export type SiteContent = {
   heroSlides: string[] | null;
   /** 첫 화면 04 '진료 장비' 설명 (장비·사진은 src/data/equipment.ts 에 고정, 글만 원장님이 고쳐요) */
   equipmentText: Record<EquipmentSlug, string>;
-  /** '치과보철과 전문의란?' (첫 화면 01 · 보철 진료 · 원장 소개). 수련 과정은 4단계 고정 */
+  /** '치과보철과 전문의란?' (첫 화면 01 · 보철 진료 · 원장 소개). 수련 과정은 1~6단계 */
   prosthodontist: ProsthodontistText;
   /** 첫 화면 02 '고민별로 찾기' 4개 (관련 진료 링크는 src/data/concerns.ts 에 고정) */
   concerns: ConcernText[];
@@ -170,6 +170,7 @@ export const LIMITS = {
   prosDefinition: 120,
   prosPathTitle: 20,
   prosPathBody: 40,
+  prosPaths: 6,
   prosFocus: 16,
   prosFocuses: 6,
   prosDoctorLine: 80,
@@ -386,14 +387,14 @@ function heroSlidesOf(v: unknown): string[] | null {
   return [...new Set(v.filter((x): x is string => typeof x === 'string' && PHOTO_ID.test(x)))].slice(0, LIMITS.heroSlides);
 }
 
-/** 전문의란 카드: 수련 과정은 4단계 그대로, 비었으면 기본 문구 */
+/** 전문의란 카드: 비었으면 기본 문구 */
 function prosthodontistOf(v: unknown): ProsthodontistText {
   const d = DEFAULT_CONTENT.prosthodontist;
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
-  const path = pairList(o.path, LIMITS.prosPathTitle, LIMITS.prosPathBody, 4);
+  const path = pairList(o.path, LIMITS.prosPathTitle, LIMITS.prosPathBody, LIMITS.prosPaths);
   return {
     definition: str(o.definition, LIMITS.prosDefinition) ?? d.definition,
-    path: path && path.length === 4 ? path : d.path,
+    path: path && path.length ? path : d.path,
     focus: strList(o.focus, LIMITS.prosFocus, LIMITS.prosFocuses) ?? d.focus,
     doctorLine: str(o.doctorLine, LIMITS.prosDoctorLine) ?? d.doctorLine,
   };

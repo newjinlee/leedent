@@ -8,7 +8,7 @@ import { firebase } from '@/lib/firebase-client';
 import { DEFAULT_CONTENT, sanitizeContent, type SiteContent } from '@/lib/site-content';
 import { adminMessage, primaryCls, secondaryCls } from './admin-ui';
 import { PageCanvas } from './content/pages';
-import { PAGES, allProblems, clean, pageMeta, pick, problemsFor, resetPage, same, type PageId } from './content/rules';
+import { PAGES, PAGE_GROUPS, allProblems, clean, pageMeta, pick, problemsFor, resetPage, same, type PageId } from './content/rules';
 
 /**
  * 원장님 '콘텐츠 수정' 화면: 보이는 그대로 고치기.
@@ -144,7 +144,7 @@ export default function ContentEditor({ user }: { user: User }) {
       <div className="mt-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         {/* 화면 목록 (폰: 처음 화면, PC: 왼쪽) */}
         <nav aria-label="고칠 화면" className={`${page ? 'hidden lg:block' : ''} lg:sticky lg:top-24`}>
-          {(['홈페이지', '진료과목', '기타'] as const).map((group) => (
+          {PAGE_GROUPS.map((group) => (
             <div key={group} className="mb-5">
               <p className="mb-2 text-[0.875rem] font-semibold text-ink-muted">{group}</p>
               <ul className="space-y-1.5">
