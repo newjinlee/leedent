@@ -9,7 +9,8 @@ import Icon from '@/components/common/Icon';
 import SectionHeader from '@/components/common/SectionHeader';
 import FactsBand from '@/components/home/FactsBand';
 import HeroSlides from '@/components/home/HeroSlides';
-import { equipmentList, slideIds } from '@/lib/home-media';
+import { slideIds } from '@/lib/home-media';
+import { shownEquipment } from '@/data/equipment';
 import { ProsthodontistSummary } from '@/components/treatments/ProsthodontistNote';
 import TodayStatus from '@/components/common/TodayStatus';
 import UpcomingClosures from '@/components/common/UpcomingClosures';
@@ -45,7 +46,7 @@ export default async function HomePage() {
       {/* 순서: 누가(원장) → 내 문제(고민) → 해결 방법(진료과목) → 근거(시설·장비) → 약속(진료 원칙) → 방문 */}
       <Concerns />
       <Treatments content={content} />
-      <Equipment content={content} photos={photos} />
+      <Equipment content={content} />
       <Principles content={content} />
       <Visit content={content} />
       <ClosingCta />
@@ -353,10 +354,9 @@ function Treatments({ content }: { content: SiteContent }) {
   );
 }
 
-/* ───────── 04 진료 장비: 원장님이 실제로 쓰는 장비 (사진 1~2장 + 이름 + 설명: 전문의 관점 → 쉬운 설명) ───────── */
-function Equipment({ content, photos }: { content: SiteContent; photos: ShowPhoto[] }) {
-  const byId = new Map(photos.map((p) => [p.id, p]));
-  const items = equipmentList(content, photos);
+/* ───────── 04 진료 장비: 원장님이 실제로 쓰는 장비 (사진은 src/data/equipment.ts 에 고정, 설명만 원장님이 고쳐요) ───────── */
+function Equipment({ content }: { content: SiteContent }) {
+  const items = shownEquipment;
   if (!items.length) return null;
   const single = items.length === 1;
   return (
@@ -371,34 +371,35 @@ function Equipment({ content, photos }: { content: SiteContent; photos: ShowPhot
         </div>
         <ul className={`mt-12 grid gap-4 ${single ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
           {items.map((e) => {
-            const pics = e.photoIds.map((id) => byId.get(id)!);
+            const two = e.photos.length > 1;
             return (
               <li
-                key={e.photoId}
+                key={e.slug}
                 className={`overflow-hidden rounded-2xl border border-line bg-surface ${single ? 'md:grid md:grid-cols-[1.25fr_1fr]' : ''}`}
               >
-                {/* 사진 2장이면 나란히 (넓은 카드는 가로로 길게, 글 칸과 높이를 맞춰요) */}
-                <div
-                  className={`relative aspect-[4/3] ${
-                    pics.length > 1 ? `grid grid-cols-2 gap-0.5 bg-line ${single ? 'md:aspect-auto md:min-h-[22rem]' : ''}` : ''
-                  }`}
-                >
-                  {pics.map((pic) => (
-                    <div key={pic.id} className="relative">
-                      <PhotoImage
-                        photo={pic}
+                {/* 사진 2장이면 나란히 (넓은 카드는 글 칸과 높이를 맞춰요) */}
+                <div className={`relative aspect-[4/3] ${two ? `grid grid-cols-2 gap-0.5 bg-line ${single ? 'md:aspect-auto md:min-h-[22rem]' : ''}` : ''}`}>
+                  {e.photos.map((ph) => (
+                    <div key={ph.src.src} className="relative">
+                      <Image
+                        src={ph.src}
+                        alt={ph.alt}
+                        fill
+                        placeholder="blur"
                         sizes={
                           single
-                            ? `(min-width: 768px) ${pics.length > 1 ? 28 : 55}vw, ${pics.length > 1 ? 50 : 100}vw`
-                            : `(min-width: 1024px) ${pics.length > 1 ? 17 : 33}vw, (min-width: 640px) ${pics.length > 1 ? 25 : 50}vw, ${pics.length > 1 ? 50 : 100}vw`
+                            ? `(min-width: 768px) ${two ? 28 : 55}vw, ${two ? 50 : 100}vw`
+                            : `(min-width: 1024px) ${two ? 17 : 33}vw, (min-width: 640px) ${two ? 25 : 50}vw, ${two ? 50 : 100}vw`
                         }
+                        className="object-cover"
                       />
                     </div>
                   ))}
                 </div>
                 <div className={`p-6 ${single ? 'md:flex md:flex-col md:justify-center md:p-10' : ''}`}>
                   <h3 className="text-h3 font-bold">{e.name}</h3>
-                  {e.body && <p className="mt-2 text-body text-ink-muted">{e.body}</p>}
+                  <p className="mt-1 text-caption text-ink-muted">{e.model}</p>
+                  <p className="mt-3 text-body text-ink-muted">{content.equipmentText[e.slug]}</p>
                 </div>
               </li>
             );

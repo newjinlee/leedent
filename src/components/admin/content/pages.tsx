@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import TreatmentIcon from '@/components/common/TreatmentIcon';
 import KindIcon from '@/components/treatments/KindIcon';
 import { clinic, treatments, type TreatmentSlug } from '@/data/clinic';
+import { equipment } from '@/data/equipment';
 import { LIMITS, type SiteContent } from '@/lib/site-content';
 import lobbySign from '../../../../public/images/lobby-sign.jpg';
 import doctorFull from '../../../../public/images/doctor-full.jpg';
@@ -25,6 +26,7 @@ export function PageCanvas({ id, d, set }: Props & { id: PageId }) {
   if (id === 'home') return <HomePage d={d} set={set} />;
   if (id === 'doctor') return <DoctorPage d={d} set={set} />;
   if (id === 'principles') return <PrinciplesPage d={d} set={set} />;
+  if (id === 'equipment') return <EquipmentPage d={d} set={set} />;
   if (id === 'aftercare') return <AftercarePage d={d} set={set} />;
   if (id === 'share') return <SharePage d={d} set={set} />;
   return <TreatmentPage slug={id.slice(2) as TreatmentSlug} d={d} set={set} />;
@@ -254,6 +256,51 @@ function PrinciplesPage({ d, set }: Props) {
           />
         </div>
         <p className="mt-6 text-[0.8125rem] text-ink-muted">원칙은 3가지로 정해져 있어요 (화면 배치 때문에).</p>
+      </div>
+    </section>
+  );
+}
+
+/* ───────── 진료 장비 (첫 화면 04): 사진·이름은 고정, 설명만 ───────── */
+function EquipmentPage({ d, set }: Props) {
+  return (
+    <section className={`border-y border-line bg-surface ${pad}`}>
+      <p className="text-eyebrow text-brand-deep">04 · 진료 장비</p>
+      <p className="mt-3 text-h2">진료에 쓰는 장비</p>
+      <p className="mt-2 text-[0.8125rem] text-ink-muted">
+        사진과 장비 이름은 고정이에요. 설명만 고칠 수 있어요 ({LIMITS.equipmentBody}자까지). 첫 문장은 전문적인 설명, 둘째 문장은 쉬운 설명으로 쓰면 좋아요.
+      </p>
+      <div className="mt-8 grid gap-4">
+        {equipment.map((e) => (
+          <div key={e.slug} className="overflow-hidden rounded-2xl border border-line bg-surface @3xl:grid @3xl:grid-cols-[1fr_1.2fr]">
+            <div className={`relative aspect-[4/3] bg-brand-soft ${e.photos.length > 1 ? 'grid grid-cols-2 gap-0.5' : ''}`}>
+              {e.photos.length ? (
+                e.photos.map((ph) => (
+                  <div key={ph.src.src} className="relative">
+                    <Image src={ph.src} alt="" fill sizes="(min-width: 1024px) 20vw, 50vw" className="object-cover" />
+                  </div>
+                ))
+              ) : (
+                <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-[0.9375rem] font-semibold text-ink-muted">
+                  사진 준비 중 · 사진이 들어오면 사이트에 보여요
+                </p>
+              )}
+            </div>
+            <div className="p-5 @3xl:p-8">
+              <p className="text-h3 font-bold">{e.name}</p>
+              <p className="mt-1 text-caption text-ink-muted">{e.model}</p>
+              <div className="mt-3 text-body text-ink-muted">
+                <Editable
+                  label={`${e.name} 설명`}
+                  multiline
+                  max={LIMITS.equipmentBody}
+                  value={d.equipmentText[e.slug]}
+                  onChange={(v) => set((x) => void (x.equipmentText[e.slug] = v))}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { equipment as equipmentData, type EquipmentSlug } from '@/data/equipment';
 import { clinic, treatments, type DayHours, type TreatmentSlug } from '@/data/clinic';
 import { treatmentContents } from '@/data/treatments-content';
 import { BANNED_CREDENTIAL, LEGACY, OLD_PRINCIPLE_1, V1, upgrade } from './content-upgrades';
@@ -67,9 +68,6 @@ export type MonthNotice = {
   message: string;
 };
 
-/** 첫 화면 '진료 장비' 한 칸: 사진(둘러보기 사진 id) + 환자에게 좋은 점 한 줄. 이름은 사진 이름표 */
-/** 진료 장비 하나: 대표 사진 + 같은 장비의 사진 더(최대 1장) + 설명 */
-export type EquipmentItem = { photoId: string; more: string[]; body: string };
 
 export type SiteContent = {
   hours: HoursDay[];
@@ -80,8 +78,8 @@ export type SiteContent = {
    * null 이면 자동: 장비가 아닌 사진 앞에서 5장
    */
   heroSlides: string[] | null;
-  /** 첫 화면 '진료 장비'. null 이면 자동: 이름표에 CT 가 들어간 사진 */
-  equipment: EquipmentItem[] | null;
+  /** 첫 화면 04 '진료 장비' 설명 (장비·사진은 src/data/equipment.ts 에 고정, 글만 원장님이 고쳐요) */
+  equipmentText: Record<EquipmentSlug, string>;
   hero: { title: string; lead: string };
   slogan: string;
   share: { title: string; description: string };
@@ -145,10 +143,7 @@ export const LIMITS = {
   dayNote: 12,
   monthNoticeMessage: 120,
   heroSlides: 5,
-  equipment: 6,
   equipmentBody: 200,
-  /** 장비 하나에 사진 몇 장까지 (대표 포함) */
-  equipmentPhotos: 2,
   overrides: 400,
 } as const;
 
@@ -177,7 +172,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   schedule: DEFAULT_SCHEDULE,
   monthNotice: { mode: 'off', month: '', message: '' },
   heroSlides: null,
-  equipment: null,
+  equipmentText: Object.fromEntries(equipmentData.map((e) => [e.slug, e.body])) as Record<EquipmentSlug, string>,
   hero: {
     title: '가족에게 권하지 않을 치료는\n환자분들에게 권하지 않습니다',
     lead: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다.`,
@@ -344,42 +339,15 @@ function heroSlidesOf(v: unknown): string[] | null {
   return [...new Set(v.filter((x): x is string => typeof x === 'string' && PHOTO_ID.test(x)))].slice(0, LIMITS.heroSlides);
 }
 
-function equipmentOf(v: unknown): EquipmentItem[] | null {
-  if (!Array.isArray(v)) return null;
-  const seen = new Set<string>();
-  const out: EquipmentItem[] = [];
-  for (const x of v) {
-    const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
-    if (typeof o.photoId !== 'string' || !PHOTO_ID.test(o.photoId) || seen.has(o.photoId)) continue;
-    seen.add(o.photoId);
-    // 같은 사진이 두 장비에 겹치지 않게
-    const more = (Array.isArray(o.more) ? o.more : [])
-      .filter((m): m is string => typeof m === 'string' && PHOTO_ID.test(m) && !seen.has(m))
-      .slice(0, LIMITS.equipmentPhotos - 1);
-    more.forEach((m) => seen.add(m));
-    out.push({ photoId: o.photoId, more, body: str(o.body, LIMITS.equipmentBody, { allowEmpty: true }) ?? '' });
-  }
-  return out.slice(0, LIMITS.equipment);
+/** 장비 설명: 아는 장비만, 200자. 비었거나 없으면 기본 설명 */
+function equipmentTextOf(v: unknown): Record<EquipmentSlug, string> {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    equipmentData.map((e) => [e.slug, str(o[e.slug], LIMITS.equipmentBody) ?? e.body]),
+  ) as Record<EquipmentSlug, string>;
 }
 
-/**
- * 장비 사진 이름표에서 기본 설명 (원장님이 비워 두면 이걸 보여줘요).
- * 첫 문장은 보철과 전문의가 보는 쓰임, 둘째 문장은 환자분이 알기 쉬운 설명.
- */
-export function equipmentDefaultBody(caption: string) {
-  if (/CT|씨티/i.test(caption))
-    return '파노라마·CBCT 촬영으로 치근단 병소와 매복 사랑니의 신경 근접도까지 진단합니다. 잇몸뼈의 높이와 폭, 신경 위치를 3차원으로 확인해 임플란트와 발치 계획을 미리 세웁니다.';
-  if (/자극기|저주파|P-?702/i.test(caption))
-    return '저작근의 과긴장과 통증을 줄여 보철 교합 조정 전후 하악 위치를 안정시킵니다. 약한 저주파 자극으로 뭉친 턱 근육을 풀어, 턱이 아프거나 입을 벌리기 불편한 증상을 덜어 줍니다.';
-  if (/레이저|laser|K2/i.test(caption))
-    return '레이저 치은절제로 크라운 변연을 노출해 정밀 인상을 돕고, 출혈을 줄여 시야를 확보합니다. 잇몸을 자르면서 바로 지혈해, 씌우기 전 잇몸 다듬기와 임플란트 잇몸 수술을 깔끔하게 마칩니다.';
-  if (/스캐너|구강\s*스캔/.test(caption)) return '본 뜨는 재료 없이 입안을 3차원으로 촬영합니다.';
-  if (/엔진|모터/.test(caption)) return '임플란트를 심을 때 회전 속도와 힘을 세밀하게 조절합니다.';
-  if (/미백/.test(caption)) return '치아 미백에 쓰는 장비입니다.';
-  return '';
-}
-
-/** 장비로 볼 사진인지 (자동일 때) */
+/** 장비로 볼 사진인지 (둘러보기 사진 중 장비 사진은 자동 슬라이드에서 빼요) */
 export const isEquipmentCaption = (caption: string) => /CT|씨티|자극기|저주파|레이저|laser|스캐너|엔진|미백기/i.test(caption);
 
 export function sanitizeContent(raw: unknown): SiteContent {
@@ -430,7 +398,7 @@ export function sanitizeContent(raw: unknown): SiteContent {
     schedule: scheduleOf(o.schedule),
     monthNotice: monthNoticeOf(o.monthNotice),
     heroSlides: heroSlidesOf(o.heroSlides),
-    equipment: equipmentOf(o.equipment),
+    equipmentText: equipmentTextOf(o.equipmentText),
     hero: {
       title: heroTitleOf(o.hero?.title) ?? d.hero.title,
       lead: str(o.hero?.lead, LIMITS.heroLead) ?? d.hero.lead,

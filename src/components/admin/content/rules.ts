@@ -3,7 +3,7 @@ import { DEFAULT_CONTENT, LIMITS, type Pair, type SiteContent } from '@/lib/site
 
 /* ───────── 콘텐츠 수정: 화면(페이지) 목록 · 정리 · 검사 ───────── */
 
-export type PageId = 'home' | 'doctor' | 'principles' | 'aftercare' | 'share' | `t:${TreatmentSlug}`;
+export type PageId = 'home' | 'doctor' | 'principles' | 'equipment' | 'aftercare' | 'share' | `t:${TreatmentSlug}`;
 
 export type PageMeta = {
   id: PageId;
@@ -19,6 +19,7 @@ export const PAGES: PageMeta[] = [
   { id: 'home', label: '첫 화면', hint: '큰 제목 · 소개 · 슬로건 · 주요 이력 · 숫자', href: '/', group: '홈페이지' },
   { id: 'doctor', label: '원장 소개', hint: '인사말 · 약력', href: '/about/doctor', group: '홈페이지' },
   { id: 'principles', label: '진료 원칙', hint: '첫 화면의 원칙 3가지', href: '/#principles-title', group: '홈페이지' },
+  { id: 'equipment', label: '진료 장비', hint: '첫 화면 04 장비 설명 (사진은 고정)', href: '/#equipment-title', group: '홈페이지' },
   { id: 'aftercare', label: '치료 후 관리', hint: '진료 안내의 정기검진 · 수술 뒤 연락 · 서류', href: '/guide#aftercare-heading', group: '홈페이지' },
   ...treatments.map(
     (t): PageMeta => ({ id: `t:${t.slug}`, label: t.label, hint: '설명 · 치료 과정 · 보증 · 자주 묻는 질문', href: `/treatments/${t.slug}`, group: '진료과목' }),
@@ -33,6 +34,7 @@ export function pick(id: PageId, c: SiteContent): unknown {
   if (id === 'home') return { hero: c.hero, slogan: c.slogan, highlights: c.doctor.highlights, facts: c.facts };
   if (id === 'doctor') return { slogan: c.slogan, greeting: c.doctor.greeting, career: c.doctor.career };
   if (id === 'principles') return c.principles;
+  if (id === 'equipment') return c.equipmentText;
   if (id === 'aftercare') return c.aftercare;
   if (id === 'share') return c.share;
   return c.treatments[id.slice(2) as TreatmentSlug];
@@ -51,6 +53,7 @@ export function resetPage(id: PageId, d: SiteContent) {
     d.doctor.greeting = def.doctor.greeting;
     d.doctor.career = def.doctor.career;
   } else if (id === 'principles') d.principles = def.principles;
+  else if (id === 'equipment') d.equipmentText = def.equipmentText;
   else if (id === 'aftercare') d.aftercare = def.aftercare;
   else if (id === 'share') d.share = def.share;
   else {
@@ -75,7 +78,7 @@ export function clean(d: SiteContent): SiteContent {
     schedule: d.schedule,
     monthNotice: d.monthNotice,
     heroSlides: d.heroSlides,
-    equipment: d.equipment,
+    equipmentText: Object.fromEntries(Object.entries(d.equipmentText).map(([k, v]) => [k, v.trim()])) as SiteContent['equipmentText'],
     hero: {
       title: d.hero.title
         .split('\n')
@@ -171,6 +174,8 @@ export function problemsFor(id: PageId, d: SiteContent): string[] {
   } else if (id === 'principles') {
     pairs(d.principles, LIMITS.principleTitle, LIMITS.principleBody, 3, '진료 원칙');
     need(d.principles.filter((p) => p.title.trim() && p.body.trim()).length === 3, '진료 원칙 3가지');
+  } else if (id === 'equipment') {
+    Object.values(d.equipmentText).forEach((v) => text(v, LIMITS.equipmentBody, '진료 장비 설명'));
   } else if (id === 'aftercare') {
     pairs(d.aftercare, LIMITS.aftercareTitle, LIMITS.aftercareBody, LIMITS.aftercares, '치료 후 관리', true);
   } else if (id === 'share') {
