@@ -73,7 +73,7 @@ export default async function DoctorPage() {
 
       <section aria-labelledby="prosthodontist">
         <Container className="py-12 md:py-16">
-          <ProsthodontistNote />
+          <ProsthodontistNote text={content.prosthodontist} />
         </Container>
       </section>
 

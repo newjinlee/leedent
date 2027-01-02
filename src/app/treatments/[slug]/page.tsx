@@ -32,6 +32,7 @@ async function find(slug: string) {
     meta: t,
     content: { ...site.treatments[t.slug], insurance: treatmentContents[t.slug].insurance },
     hours: summarizeHours(site.hours, site.schedule),
+    prosthodontist: site.prosthodontist,
   };
 }
 
@@ -55,7 +56,7 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
   const { slug } = await params;
   const found = await find(slug);
   if (!found) notFound();
-  const { meta, content, hours } = found;
+  const { meta, content, hours, prosthodontist } = found;
   const others = treatments.filter((t) => t.slug !== meta.slug);
 
   return (
@@ -117,7 +118,7 @@ export default async function TreatmentPage({ params }: { params: Promise<Params
             </ul>
             {meta.slug === 'prosthodontics' && (
               <div className="mt-10">
-                <ProsthodontistNote headingLevel={3} />
+                <ProsthodontistNote text={prosthodontist} headingLevel={3} />
               </div>
             )}
           </Container>

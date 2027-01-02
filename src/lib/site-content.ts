@@ -1,4 +1,5 @@
 import { equipment as equipmentData, type EquipmentSlug } from '@/data/equipment';
+import { concerns as concernData } from '@/data/concerns';
 import { clinic, treatments, type DayHours, type TreatmentSlug } from '@/data/clinic';
 import { treatmentContents } from '@/data/treatments-content';
 import { BANNED_CREDENTIAL, LEGACY, OLD_PRINCIPLE_1, V1, upgrade } from './content-upgrades';
@@ -69,6 +70,24 @@ export type MonthNotice = {
 };
 
 
+export type ProsthodontistText = {
+  definition: string;
+  path: Pair[];
+  focus: string[];
+  /** 원장 한 줄 (수련 병원 등) */
+  doctorLine: string;
+};
+
+export type ConcernText = {
+  question: string;
+  title: string;
+  body: string;
+  /** 진료실에서 먼저 확인하는 것 3개 */
+  checks: string[];
+  /** 건강보험 한 줄 (없으면 빈 칸) */
+  note: string;
+};
+
 export type SiteContent = {
   hours: HoursDay[];
   schedule: ScheduleRules;
@@ -80,6 +99,10 @@ export type SiteContent = {
   heroSlides: string[] | null;
   /** 첫 화면 04 '진료 장비' 설명 (장비·사진은 src/data/equipment.ts 에 고정, 글만 원장님이 고쳐요) */
   equipmentText: Record<EquipmentSlug, string>;
+  /** '치과보철과 전문의란?' (첫 화면 01 · 보철 진료 · 원장 소개). 수련 과정은 4단계 고정 */
+  prosthodontist: ProsthodontistText;
+  /** 첫 화면 02 '고민별로 찾기' 4개 (관련 진료 링크는 src/data/concerns.ts 에 고정) */
+  concerns: ConcernText[];
   hero: { title: string; lead: string };
   slogan: string;
   share: { title: string; description: string };
@@ -144,6 +167,18 @@ export const LIMITS = {
   monthNoticeMessage: 120,
   heroSlides: 5,
   equipmentBody: 200,
+  prosDefinition: 120,
+  prosPathTitle: 20,
+  prosPathBody: 40,
+  prosFocus: 16,
+  prosFocuses: 6,
+  prosDoctorLine: 80,
+  concernQuestion: 24,
+  concernTitle: 36,
+  concernBody: 200,
+  concernCheck: 30,
+  concernChecks: 3,
+  concernNote: 60,
   overrides: 400,
 } as const;
 
@@ -173,6 +208,18 @@ export const DEFAULT_CONTENT: SiteContent = {
   monthNotice: { mode: 'off', month: '', message: '' },
   heroSlides: null,
   equipmentText: Object.fromEntries(equipmentData.map((e) => [e.slug, e.body])) as Record<EquipmentSlug, string>,
+  prosthodontist: {
+    definition: '치아를 잃었거나 크게 상했을 때 씹는 기능과 모양을 되살리는 치료, 즉 보철을 전문으로 수련한 치과의사입니다.',
+    path: [
+      { title: '치과대학 졸업', body: '치과의사 국가시험 합격, 면허 취득' },
+      { title: '인턴 1년', body: '수련치과병원에서 치과 진료 전반 수련' },
+      { title: '레지던트 3년', body: '치과보철과에서 보철 진료 전문 수련' },
+      { title: '전문의 시험', body: '합격하면 보건복지부 인정 치과보철과 전문의' },
+    ],
+    focus: ['씹는 힘의 배분', '위아래 맞물림(교합)', '턱관절 움직임', '발음', '치아 모양과 색'],
+    doctorLine: '고려대학교 의료원에서 치과보철과 인턴 · 레지던트 과정을 마친 치과보철과 전문의입니다.',
+  },
+  concerns: concernData.map((c) => ({ question: c.question, title: c.title, body: c.body, checks: c.checks, note: c.note?.text ?? '' })),
   hero: {
     title: '가족에게 권하지 않을 치료는\n환자분들에게 권하지 않습니다',
     lead: `${clinic.doctor.specialty} ${clinic.doctor.name} 원장이 상담부터 치료 마무리까지 직접 진료합니다.`,
@@ -339,6 +386,35 @@ function heroSlidesOf(v: unknown): string[] | null {
   return [...new Set(v.filter((x): x is string => typeof x === 'string' && PHOTO_ID.test(x)))].slice(0, LIMITS.heroSlides);
 }
 
+/** 전문의란 카드: 수련 과정은 4단계 그대로, 비었으면 기본 문구 */
+function prosthodontistOf(v: unknown): ProsthodontistText {
+  const d = DEFAULT_CONTENT.prosthodontist;
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const path = pairList(o.path, LIMITS.prosPathTitle, LIMITS.prosPathBody, 4);
+  return {
+    definition: str(o.definition, LIMITS.prosDefinition) ?? d.definition,
+    path: path && path.length === 4 ? path : d.path,
+    focus: strList(o.focus, LIMITS.prosFocus, LIMITS.prosFocuses) ?? d.focus,
+    doctorLine: str(o.doctorLine, LIMITS.prosDoctorLine) ?? d.doctorLine,
+  };
+}
+
+/** 고민별로 찾기: 4개 고정, 칸마다 비었으면 기본 문구 (건강보험 한 줄은 비워도 돼요) */
+function concernsOf(v: unknown): ConcernText[] {
+  const list = Array.isArray(v) ? v : [];
+  return DEFAULT_CONTENT.concerns.map((d, i) => {
+    const o = (list[i] && typeof list[i] === 'object' ? list[i] : {}) as Record<string, unknown>;
+    const checks = strList(o.checks, LIMITS.concernCheck, LIMITS.concernChecks);
+    return {
+      question: str(o.question, LIMITS.concernQuestion) ?? d.question,
+      title: str(o.title, LIMITS.concernTitle) ?? d.title,
+      body: str(o.body, LIMITS.concernBody) ?? d.body,
+      checks: checks && checks.length === LIMITS.concernChecks ? checks : d.checks,
+      note: typeof o.note === 'string' ? (str(o.note, LIMITS.concernNote, { allowEmpty: true }) ?? d.note) : d.note,
+    };
+  });
+}
+
 /** 장비 설명: 아는 장비만, 200자. 비었거나 없으면 기본 설명 */
 function equipmentTextOf(v: unknown): Record<EquipmentSlug, string> {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
@@ -399,6 +475,8 @@ export function sanitizeContent(raw: unknown): SiteContent {
     monthNotice: monthNoticeOf(o.monthNotice),
     heroSlides: heroSlidesOf(o.heroSlides),
     equipmentText: equipmentTextOf(o.equipmentText),
+    prosthodontist: prosthodontistOf(o.prosthodontist),
+    concerns: concernsOf(o.concerns),
     hero: {
       title: heroTitleOf(o.hero?.title) ?? d.hero.title,
       lead: str(o.hero?.lead, LIMITS.heroLead) ?? d.hero.lead,

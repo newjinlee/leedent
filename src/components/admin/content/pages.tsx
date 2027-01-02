@@ -6,6 +6,7 @@ import TreatmentIcon from '@/components/common/TreatmentIcon';
 import KindIcon from '@/components/treatments/KindIcon';
 import { clinic, treatments, type TreatmentSlug } from '@/data/clinic';
 import { equipment } from '@/data/equipment';
+import { concerns as concernLinks } from '@/data/concerns';
 import { LIMITS, type SiteContent } from '@/lib/site-content';
 import lobbySign from '../../../../public/images/lobby-sign.jpg';
 import doctorFull from '../../../../public/images/doctor-full.jpg';
@@ -27,6 +28,8 @@ export function PageCanvas({ id, d, set }: Props & { id: PageId }) {
   if (id === 'doctor') return <DoctorPage d={d} set={set} />;
   if (id === 'principles') return <PrinciplesPage d={d} set={set} />;
   if (id === 'equipment') return <EquipmentPage d={d} set={set} />;
+  if (id === 'prosthodontist') return <ProsthodontistPage d={d} set={set} />;
+  if (id === 'concerns') return <ConcernsPage d={d} set={set} />;
   if (id === 'aftercare') return <AftercarePage d={d} set={set} />;
   if (id === 'share') return <SharePage d={d} set={set} />;
   return <TreatmentPage slug={id.slice(2) as TreatmentSlug} d={d} set={set} />;
@@ -260,6 +263,128 @@ function PrinciplesPage({ d, set }: Props) {
           />
         </div>
         <p className="mt-6 text-[0.8125rem] text-ink-muted">원칙은 3가지로 정해져 있어요 (화면 배치 때문에).</p>
+      </div>
+    </section>
+  );
+}
+
+/* ───────── 치과보철과 전문의란? (첫 화면 01 · 보철 진료 · 원장 소개 같은 글) ───────── */
+function ProsthodontistPage({ d, set }: Props) {
+  const x = d.prosthodontist;
+  return (
+    <section className={`border-y border-line bg-surface ${pad}`}>
+      <Tag>첫 화면 01 · 보철 진료 · 원장 소개 페이지에 같은 글이 나와요</Tag>
+      <div className="rounded-2xl border border-line bg-surface p-6 @3xl:p-8">
+        <p className="text-h2">치과보철과 전문의란?</p>
+        <div className="mt-3 text-body text-ink-muted">
+          <Editable label="전문의란 설명" multiline max={LIMITS.prosDefinition} value={x.definition} onChange={(v) => set((c) => void (c.prosthodontist.definition = v))} />
+        </div>
+
+        <p className="mt-8 text-[1.0625rem] font-bold">수련 과정 (4단계 고정)</p>
+        <ol className="mt-3 grid gap-3 @3xl:grid-cols-4">
+          {x.path.map((p, i) => (
+            <li key={i} className="rounded-xl border border-line bg-paper p-5">
+              <p className="tabular text-[0.8125rem] font-semibold tracking-[0.04em] text-brand-deep">STEP {String(i + 1).padStart(2, '0')}</p>
+              <div className="mt-2 text-[1.125rem] font-bold">
+                <Editable label={`${i + 1}단계 제목`} max={LIMITS.prosPathTitle} value={p.title} onChange={(v) => set((c) => void (c.prosthodontist.path[i].title = v))} />
+              </div>
+              <div className="mt-1 text-[0.9375rem] leading-snug text-ink-muted">
+                <Editable label={`${i + 1}단계 설명`} multiline max={LIMITS.prosPathBody} value={p.body} onChange={(v) => set((c) => void (c.prosthodontist.path[i].body = v))} />
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-8 grid gap-6 @3xl:grid-cols-2 @3xl:gap-10">
+          <div>
+            <p className="text-[1.0625rem] font-bold">보철 진료에서 함께 살피는 것</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <EditableList
+                label="함께 살피는 것"
+                value={x.focus}
+                max={LIMITS.prosFocus}
+                maxItems={LIMITS.prosFocuses}
+                onChange={(v) => set((c) => void (c.prosthodontist.focus = v))}
+                render={(field, i, tools) => (
+                  <div key={i} className="group flex items-center gap-1 rounded-full border border-line bg-paper px-4 py-2 text-[0.9375rem]">
+                    <span className="min-w-[4rem]">{field}</span>
+                    <span className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{tools}</span>
+                  </div>
+                )}
+              />
+            </div>
+          </div>
+          <div>
+            <p className="text-[1.0625rem] font-bold">{clinic.doctor.name} 원장</p>
+            <div className="mt-3 text-body text-ink-muted">
+              <Editable label="원장 한 줄" multiline max={LIMITS.prosDoctorLine} value={x.doctorLine} onChange={(v) => set((c) => void (c.prosthodontist.doctorLine = v))} />
+            </div>
+            <p className="mt-1 text-[0.8125rem] text-ink-muted">보철 진료 · 원장 소개 페이지에만 나와요.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────── 고민별로 찾기 (첫 화면 02): 4가지 고정, 관련 진료 링크는 고정 ───────── */
+function ConcernsPage({ d, set }: Props) {
+  return (
+    <section className={`border-y border-line bg-surface ${pad}`}>
+      <p className="text-eyebrow text-brand-deep">02 · 고민별로 찾기</p>
+      <p className="mt-3 text-h2">어떤 점이 불편하세요?</p>
+      <p className="mt-2 text-[0.8125rem] text-ink-muted">질문은 4가지로 정해져 있어요. 아래 &lsquo;관련 진료&rsquo; 버튼은 고정이에요.</p>
+      <div className="mt-8 space-y-6">
+        {d.concerns.map((c, i) => (
+          <div key={i} className="rounded-[1.75rem] border border-line bg-surface p-6 @3xl:p-10">
+            <div className="flex items-baseline gap-3 text-[1.1875rem] font-semibold">
+              <span className="tabular w-8 shrink-0 text-[0.9375rem] font-medium text-ink-muted">{String(i + 1).padStart(2, '0')}</span>
+              <span className="min-w-0 flex-1">
+                <Editable label={`고민 ${i + 1} 질문 (왼쪽 탭)`} max={LIMITS.concernQuestion} value={c.question} onChange={(v) => set((x) => void (x.concerns[i].question = v))} />
+              </span>
+            </div>
+            <div className="mt-5 border-t border-line pt-5">
+              <div className="text-h2">
+                <Editable label={`고민 ${i + 1} 제목`} multiline max={LIMITS.concernTitle} value={c.title} onChange={(v) => set((x) => void (x.concerns[i].title = v))} />
+              </div>
+              <div className="mt-4 text-body text-ink-muted">
+                <Editable label={`고민 ${i + 1} 설명`} multiline max={LIMITS.concernBody} value={c.body} onChange={(v) => set((x) => void (x.concerns[i].body = v))} />
+              </div>
+              <p className="mt-8 text-[1rem] font-bold">진료실에서 먼저 확인하는 것 (3가지)</p>
+              <ol className="mt-3 grid gap-2 @xl:grid-cols-3">
+                {c.checks.map((ch, k) => (
+                  <li key={k} className="rounded-xl border border-line bg-paper px-4 py-3 text-[0.9375rem] leading-snug">
+                    <span aria-hidden="true" className="tabular mb-1 block text-[0.8125rem] font-semibold text-brand-deep">
+                      {String(k + 1).padStart(2, '0')}
+                    </span>
+                    <Editable label={`고민 ${i + 1} 확인 ${k + 1}`} max={LIMITS.concernCheck} value={ch} onChange={(v) => set((x) => void (x.concerns[i].checks[k] = v))} />
+                  </li>
+                ))}
+              </ol>
+              {concernLinks[i]?.note && (
+                <div className="mt-6 text-[0.9375rem] text-ink-muted">
+                  <Editable
+                    label={`고민 ${i + 1} 건강보험 한 줄`}
+                    allowEmpty
+                    placeholder="비워 두면 안 보여요"
+                    max={LIMITS.concernNote}
+                    value={c.note}
+                    onChange={(v) => set((x) => void (x.concerns[i].note = v))}
+                  />
+                  <span className="font-semibold text-ink underline underline-offset-4">{concernLinks[i].note!.linkLabel}</span>
+                </div>
+              )}
+              <div className="pointer-events-none mt-8 flex flex-wrap gap-2 border-t border-line pt-6 opacity-60" aria-hidden="true">
+                <span className="mr-1 self-center text-caption text-ink-muted">관련 진료</span>
+                {concernLinks[i]?.related.map((r) => (
+                  <span key={r.slug + r.label} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-[0.9375rem] font-semibold">
+                    {r.label} →
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

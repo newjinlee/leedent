@@ -44,7 +44,7 @@ export default async function HomePage() {
       <Hero content={content} photos={photos} />
       <Doctor content={content} />
       {/* 순서: 누가(원장) → 내 문제(고민) → 해결 방법(진료과목) → 근거(시설·장비) → 약속(진료 원칙) → 방문 */}
-      <Concerns />
+      <Concerns content={content} />
       <Treatments content={content} />
       <Equipment content={content} />
       <Principles content={content} />
@@ -213,7 +213,7 @@ function Doctor({ content }: { content: SiteContent }) {
       </Container>
       {/* 보철과 전문의라서 다른 점: 페이지 폭 전체로 (수련 과정 + 보철 진료에서 함께 살피는 것) */}
       <Container className="mt-8">
-        <ProsthodontistSummary />
+        <ProsthodontistSummary text={content.prosthodontist} />
       </Container>
       <Container className="mt-4 md:mt-5">
         <FactsBand facts={content.facts} />
@@ -223,7 +223,7 @@ function Doctor({ content }: { content: SiteContent }) {
 }
 
 /* ───────── 02 고민별로 찾기 ───────── */
-function Concerns() {
+function Concerns({ content }: { content: SiteContent }) {
   return (
     <section aria-labelledby="concern-title" className="section-y scroll-mt-20 border-t border-line">
       <Container>
@@ -234,7 +234,7 @@ function Concerns() {
           title="어떤 점이 불편하세요?"
         />
         <div className="mt-12">
-          <ConcernTabs />
+          <ConcernTabs texts={content.concerns} />
         </div>
       </Container>
     </section>

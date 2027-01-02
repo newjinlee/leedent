@@ -3,14 +3,20 @@
 import Link from 'next/link';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import Icon from '@/components/common/Icon';
-import { concerns } from '@/data/concerns';
+import { concerns as concernLinks } from '@/data/concerns';
+import type { ConcernText } from '@/lib/site-content';
 
 /**
  * 고민별로 찾기: 왼쪽 질문 탭 / 오른쪽 설명 패널.
  * WAI-ARIA 탭 패턴 (화살표·Home·End 이동, 선택 탭만 Tab 순서에 포함).
  * 모바일은 질문 탭이 가로로 넘어가는 칩 목록이 돼요.
  */
-export default function ConcernTabs() {
+export default function ConcernTabs({ texts }: { texts: ConcernText[] }) {
+  // 글은 원장님이 고친 것, 관련 진료·건강보험 링크는 코드(src/data/concerns.ts)
+  const concerns = concernLinks.map((c, i) => {
+    const t = texts[i];
+    return t ? { ...c, ...t, note: c.note && t.note ? { ...c.note, text: t.note } : undefined } : c;
+  });
   const [active, setActive] = useState(0);
   const base = useId().replace(/:/g, '');
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);

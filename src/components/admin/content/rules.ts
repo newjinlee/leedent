@@ -3,7 +3,7 @@ import { DEFAULT_CONTENT, LIMITS, type Pair, type SiteContent } from '@/lib/site
 
 /* ───────── 콘텐츠 수정: 화면(페이지) 목록 · 정리 · 검사 ───────── */
 
-export type PageId = 'home' | 'doctor' | 'principles' | 'equipment' | 'aftercare' | 'share' | `t:${TreatmentSlug}`;
+export type PageId = 'home' | 'doctor' | 'prosthodontist' | 'concerns' | 'principles' | 'equipment' | 'aftercare' | 'share' | `t:${TreatmentSlug}`;
 
 export type PageMeta = {
   id: PageId;
@@ -18,6 +18,8 @@ export type PageMeta = {
 export const PAGES: PageMeta[] = [
   { id: 'home', label: '첫 화면', hint: '큰 제목 · 소개 · 슬로건 · 주요 이력 · 숫자', href: '/', group: '홈페이지' },
   { id: 'doctor', label: '원장 소개', hint: '인사말 · 약력', href: '/about/doctor', group: '홈페이지' },
+  { id: 'prosthodontist', label: '치과보철과 전문의란?', hint: '설명 · 수련 과정 · 함께 살피는 것 (첫 화면 01 · 보철 · 원장 소개)', href: '/treatments/prosthodontics#prosthodontist', group: '홈페이지' },
+  { id: 'concerns', label: '고민별로 찾기', hint: '첫 화면 02의 질문 4가지와 설명', href: '/#concern-title', group: '홈페이지' },
   { id: 'principles', label: '진료 원칙', hint: '첫 화면의 원칙 3가지', href: '/#principles-title', group: '홈페이지' },
   { id: 'equipment', label: '진료 장비', hint: '첫 화면 04 장비 설명 (사진은 고정)', href: '/#equipment-title', group: '홈페이지' },
   { id: 'aftercare', label: '치료 후 관리', hint: '진료 안내의 정기검진 · 수술 뒤 연락 · 서류', href: '/guide#aftercare-heading', group: '홈페이지' },
@@ -33,6 +35,8 @@ export const pageMeta = (id: PageId) => PAGES.find((p) => p.id === id)!;
 export function pick(id: PageId, c: SiteContent): unknown {
   if (id === 'home') return { hero: c.hero, slogan: c.slogan, highlights: c.doctor.highlights, facts: c.facts };
   if (id === 'doctor') return { slogan: c.slogan, greeting: c.doctor.greeting, career: c.doctor.career };
+  if (id === 'prosthodontist') return c.prosthodontist;
+  if (id === 'concerns') return c.concerns;
   if (id === 'principles') return c.principles;
   if (id === 'equipment') return c.equipmentText;
   if (id === 'aftercare') return c.aftercare;
@@ -52,7 +56,9 @@ export function resetPage(id: PageId, d: SiteContent) {
     d.slogan = def.slogan;
     d.doctor.greeting = def.doctor.greeting;
     d.doctor.career = def.doctor.career;
-  } else if (id === 'principles') d.principles = def.principles;
+  } else if (id === 'prosthodontist') d.prosthodontist = def.prosthodontist;
+  else if (id === 'concerns') d.concerns = def.concerns;
+  else if (id === 'principles') d.principles = def.principles;
   else if (id === 'equipment') d.equipmentText = def.equipmentText;
   else if (id === 'aftercare') d.aftercare = def.aftercare;
   else if (id === 'share') d.share = def.share;
@@ -79,6 +85,19 @@ export function clean(d: SiteContent): SiteContent {
     monthNotice: d.monthNotice,
     heroSlides: d.heroSlides,
     equipmentText: Object.fromEntries(Object.entries(d.equipmentText).map(([k, v]) => [k, v.trim()])) as SiteContent['equipmentText'],
+    prosthodontist: {
+      definition: d.prosthodontist.definition.trim(),
+      path: d.prosthodontist.path.map((p) => ({ title: p.title.trim(), body: p.body.trim() })),
+      focus: lines(d.prosthodontist.focus),
+      doctorLine: d.prosthodontist.doctorLine.trim(),
+    },
+    concerns: d.concerns.map((c) => ({
+      question: c.question.trim(),
+      title: c.title.trim(),
+      body: c.body.trim(),
+      checks: c.checks.map((x) => x.trim()),
+      note: c.note.trim(),
+    })),
     hero: {
       title: d.hero.title
         .split('\n')
@@ -174,6 +193,24 @@ export function problemsFor(id: PageId, d: SiteContent): string[] {
   } else if (id === 'principles') {
     pairs(d.principles, LIMITS.principleTitle, LIMITS.principleBody, 3, '진료 원칙');
     need(d.principles.filter((p) => p.title.trim() && p.body.trim()).length === 3, '진료 원칙 3가지');
+  } else if (id === 'prosthodontist') {
+    const x = d.prosthodontist;
+    text(x.definition, LIMITS.prosDefinition, '전문의란 설명');
+    need(
+      x.path.length === 4 && x.path.every((p) => p.title.trim() && p.body.trim() && p.title.trim().length <= LIMITS.prosPathTitle && p.body.trim().length <= LIMITS.prosPathBody),
+      '수련 과정 4단계',
+    );
+    lines(x.focus, LIMITS.prosFocus, LIMITS.prosFocuses, '함께 살피는 것');
+    text(x.doctorLine, LIMITS.prosDoctorLine, '원장 한 줄');
+  } else if (id === 'concerns') {
+    d.concerns.forEach((c, i) => {
+      const n = `고민 ${i + 1}`;
+      text(c.question, LIMITS.concernQuestion, `${n} 질문`);
+      text(c.title, LIMITS.concernTitle, `${n} 제목`);
+      text(c.body, LIMITS.concernBody, `${n} 설명`);
+      need(c.checks.length === LIMITS.concernChecks && c.checks.every((x) => x.trim() && x.trim().length <= LIMITS.concernCheck), `${n} 먼저 확인하는 것 3가지`);
+      need(c.note.trim().length <= LIMITS.concernNote, `${n} 건강보험 한 줄`);
+    });
   } else if (id === 'equipment') {
     Object.values(d.equipmentText).forEach((v) => text(v, LIMITS.equipmentBody, '진료 장비 설명'));
   } else if (id === 'aftercare') {
